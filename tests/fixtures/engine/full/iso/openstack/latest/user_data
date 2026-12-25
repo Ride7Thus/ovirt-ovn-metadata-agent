@@ -1,0 +1,19 @@
+#cloud-config
+output:
+  all: '>> /var/log/cloud-init-output.log'
+password: secret
+disable_root: false
+runcmd:
+- 'sed -i ''/^datasource_list: /d'' /etc/cloud/cloud.cfg; echo ''datasource_list:
+  ["NoCloud", "ConfigDrive"]'' >> /etc/cloud/cloud.cfg'
+timezone: Europe/Moscow
+ssh_deletekeys: true
+ssh_pwauth: true
+chpasswd:
+  expire: false
+user: clouduser
+write_files:
+  - path: /tmp/custom
+    content: "custom script ran"
+runcmd:
+  - touch /tmp/custom-runcmd

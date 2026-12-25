@@ -1,0 +1,11 @@
+auto eth0
+iface eth0 inet static
+  address 10.99.0.50
+  netmask 255.255.255.0
+  gateway 10.99.0.1
+  dns-nameservers 10.99.0.1 1.1.1.1
+  dns-search example.com lab.example.com
+auto eth1
+iface eth1 inet dhcp
+  dns-nameservers 10.99.0.1 1.1.1.1
+  dns-search example.com lab.example.com

@@ -1,0 +1,21 @@
+# rpmlint filters of ovirt-ovn-metadata-agent: each one is a deliberate
+# choice. rpmlint 1.x: rpmlint -f <this file>; 2.x: rpmlint -r <this file>.
+
+# conf.d may hold site settings (the engine user); the state directory holds
+# the haproxy configs with the network keys and the agent's sockets.
+addFilter(r"non-standard-dir-perm /etc/ovirt-ovn-metadata-agent/conf\.d 750")
+addFilter(r"non-standard-dir-perm /run/ovirt-ovn-metadata-agent 750")
+# The main configuration: root and the agent group.
+addFilter(r"non-readable /etc/ovirt-ovn-metadata-agent/ovirt-ovn-metadata-agent\.conf 640")
+# vdsm hooks are 0555, as those of ovirt-provider-ovn-driver.
+addFilter(r"non-standard-executable-perm /usr/libexec/vdsm/hooks/before_vm_start/50_ovirt_ovn_metadata 555")
+# Drop-in directories for packages of host services are arch independent
+# and live in /usr/lib, as /usr/lib/systemd and /usr/lib/tmpfiles.d (FHS).
+addFilter(r"hardcoded-library-path in %\{_prefix\}/lib/%\{name\}")
+# The repository and the release tarball are on GitHub; the URL check runs
+# before the repository exists and the Source0 is a local tarball.
+addFilter(r"invalid-url Source0: ovirt-ovn-metadata-agent-")
+# Command line help: "ovirt-ovn-metadata-agent --help"; no man page.
+addFilter(r"no-manual-page-for-binary ovirt-ovn-metadata-agent")
+# Words of the description that are names.
+addFilter(r"spelling-error %description -l en_US (haproxy|vdsm|init) ")

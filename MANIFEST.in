@@ -1,0 +1,6 @@
+recursive-include ovirt_ovn_metadata_agent/templates *.j2
+recursive-include vdsm_hooks *.py
+include etc/*.conf
+include etc/*.example
+include etc/vendor-data.d/*.example
+include etc/ec2-meta.d/*.example

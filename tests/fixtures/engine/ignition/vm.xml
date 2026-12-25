@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<vm href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb" id="2713e49d-c816-4e93-b135-8f6ec11c9fdb">
+    <actions>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/detach" rel="detach"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/shutdown" rel="shutdown"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/start" rel="start"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/stop" rel="stop"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/suspend" rel="suspend"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/reset" rel="reset"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/ticket" rel="ticket"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/reboot" rel="reboot"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/cancelmigration" rel="cancelmigration"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/migrate" rel="migrate"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/commitsnapshot" rel="commitsnapshot"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/clone" rel="clone"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/freezefilesystems" rel="freezefilesystems"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/logon" rel="logon"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/maintenance" rel="maintenance"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/previewsnapshot" rel="previewsnapshot"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/autopincpuandnumanodes" rel="autopincpuandnumanodes"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/reordermacaddresses" rel="reordermacaddresses"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/thawfilesystems" rel="thawfilesystems"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/undosnapshot" rel="undosnapshot"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/screenshot" rel="screenshot"/>
+        <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/export" rel="export"/>
+    </actions>
+    <name>fx-ignition</name>
+    <description></description>
+    <comment></comment>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/affinitylabels" rel="affinitylabels"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/katelloerrata" rel="katelloerrata"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/permissions" rel="permissions"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/tags" rel="tags"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/snapshots" rel="snapshots"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/applications" rel="applications"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/hostdevices" rel="hostdevices"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/numanodes" rel="numanodes"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/reporteddevices" rel="reporteddevices"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/sessions" rel="sessions"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/backups" rel="backups"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/checkpoints" rel="checkpoints"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/graphicsconsoles" rel="graphicsconsoles"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/cdroms" rel="cdroms"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/nics" rel="nics"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/watchdogs" rel="watchdogs"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/diskattachments" rel="diskattachments"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/mediateddevices" rel="mediateddevices"/>
+    <link href="/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/statistics" rel="statistics"/>
+    <auto_pinning_policy>disabled</auto_pinning_policy>
+    <bios>
+        <boot_menu>
+            <enabled>false</enabled>
+        </boot_menu>
+        <type>q35_sea_bios</type>
+    </bios>
+    <console>
+        <enabled>false</enabled>
+    </console>
+    <cpu>
+        <architecture>x86_64</architecture>
+        <topology>
+            <cores>1</cores>
+            <sockets>1</sockets>
+            <threads>1</threads>
+        </topology>
+    </cpu>
+    <cpu_pinning_policy>none</cpu_pinning_policy>
+    <cpu_shares>0</cpu_shares>
+    <creation_time>2026-12-25T18:15:29.145Z</creation_time>
+    <delete_protected>false</delete_protected>
+    <display>
+        <address>192.0.2.10</address>
+        <allow_override>false</allow_override>
+        <certificate>
+            <content>-----BEGIN CERTIFICATE-----
+REMOVED
+-----END CERTIFICATE-----
+</content>
+            <organization>test</organization>
+            <subject>O=test,CN=192.0.2.10</subject>
+        </certificate>
+        <copy_paste_enabled>true</copy_paste_enabled>
+        <disconnect_action>LOCK_SCREEN</disconnect_action>
+        <disconnect_action_delay>0</disconnect_action_delay>
+        <file_transfer_enabled>true</file_transfer_enabled>
+        <monitors>1</monitors>
+        <port>5902</port>
+        <smartcard_enabled>false</smartcard_enabled>
+        <type>vnc</type>
+        <video_type>vga</video_type>
+    </display>
+    <high_availability>
+        <enabled>false</enabled>
+        <priority>0</priority>
+    </high_availability>
+    <initialization>
+        <authorized_ssh_keys>ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq0dZ7Kq7x0mKcC1yVb5mP8C0o0WmP5y8Qw2r0l2f1a user1@example</authorized_ssh_keys>
+        <custom_script>{"ignition": {"version": "3.1.0"}, "passwd": {"users": [{"name": "core", "sshAuthorizedKeys": ["ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7fake user2@example"]}]}, "storage": {"files": [{"path": "/etc/motd", "mode": 420, "contents": {"source": "data:,hello"}}]}}</custom_script>
+        <host_name>ign-vm</host_name>
+        <nic_configurations/>
+        <regenerate_ssh_keys>false</regenerate_ssh_keys>
+        <root_password>******</root_password>
+        <user_name>core2</user_name>
+    </initialization>
+    <io>
+        <threads>1</threads>
+    </io>
+    <large_icon href="/ovirt-engine/api/icons/26a72739-d21d-4143-9dd3-86a3cb987dcf" id="26a72739-d21d-4143-9dd3-86a3cb987dcf"/>
+    <memory>134217728</memory>
+    <memory_policy>
+        <ballooning>true</ballooning>
+        <guaranteed>134217728</guaranteed>
+        <max>268435456</max>
+    </memory_policy>
+    <migration>
+        <auto_converge>inherit</auto_converge>
+        <compressed>inherit</compressed>
+        <encrypted>inherit</encrypted>
+        <parallel_migrations_policy>inherit</parallel_migrations_policy>
+    </migration>
+    <migration_downtime>-1</migration_downtime>
+    <multi_queues_enabled>true</multi_queues_enabled>
+    <origin>ovirt</origin>
+    <os>
+        <boot>
+            <devices>
+                <device>network</device>
+            </devices>
+        </boot>
+        <type>rhcos_x64</type>
+    </os>
+    <placement_policy>
+        <affinity>migratable</affinity>
+    </placement_policy>
+    <rng_device>
+        <source>urandom</source>
+    </rng_device>
+    <small_icon href="/ovirt-engine/api/icons/18adbe46-022b-4e77-8784-17dc33e8cc25" id="18adbe46-022b-4e77-8784-17dc33e8cc25"/>
+    <soundcard_enabled>true</soundcard_enabled>
+    <sso>
+        <methods>
+            <method id="guest_agent"/>
+        </methods>
+    </sso>
+    <start_paused>false</start_paused>
+    <stateless>false</stateless>
+    <storage_error_resume_behaviour>auto_resume</storage_error_resume_behaviour>
+    <time_zone>
+        <name>Etc/GMT</name>
+    </time_zone>
+    <tpm_enabled>false</tpm_enabled>
+    <type>server</type>
+    <usb>
+        <enabled>false</enabled>
+    </usb>
+    <virtio_scsi>
+        <enabled>true</enabled>
+    </virtio_scsi>
+    <virtio_scsi_multi_queues_enabled>false</virtio_scsi_multi_queues_enabled>
+    <cluster href="/ovirt-engine/api/clusters/a5c4a955-7354-48e3-8233-2b93d65e4c05" id="a5c4a955-7354-48e3-8233-2b93d65e4c05"/>
+    <cpu_profile href="/ovirt-engine/api/cpuprofiles/36b9ae01-2839-4323-94db-83afcb61cebd" id="36b9ae01-2839-4323-94db-83afcb61cebd"/>
+    <quota id="9043becf-7f7e-42d7-9211-4117e0637546"/>
+    <next_run_configuration_exists>false</next_run_configuration_exists>
+    <run_once>false</run_once>
+    <start_time>2026-12-25T18:15:30.367Z</start_time>
+    <status>powering_up</status>
+    <stop_time>2026-12-25T18:15:29.147Z</stop_time>
+    <host href="/ovirt-engine/api/hosts/5caa6aa8-887b-4527-8924-e1b8601cec39" id="5caa6aa8-887b-4527-8924-e1b8601cec39"/>
+    <original_template href="/ovirt-engine/api/templates/00000000-0000-0000-0000-000000000000" id="00000000-0000-0000-0000-000000000000"/>
+    <template href="/ovirt-engine/api/templates/00000000-0000-0000-0000-000000000000" id="00000000-0000-0000-0000-000000000000"/>
+</vm>

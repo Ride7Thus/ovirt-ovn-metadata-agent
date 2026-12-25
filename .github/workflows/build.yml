@@ -1,0 +1,130 @@
+---
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build on ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: rockylinux-8
+            shortcut: el8-rocky
+            image: quay.io/rockylinux/rockylinux:8
+          - name: almalinux-8
+            shortcut: el8-alma
+            image: quay.io/almalinuxorg/almalinux:8
+          - name: almalinux-9
+            shortcut: el9-alma
+            image: quay.io/almalinuxorg/almalinux:9
+          - name: centos-stream-9
+            shortcut: el9s
+            image: quay.io/centos/centos:stream9
+          - name: almalinux-10
+            shortcut: el10-alma
+            image: quay.io/almalinuxorg/almalinux:10
+          - name: centos-stream-10
+            shortcut: el10s
+            image: quay.io/centos/centos:stream10
+    steps:
+      # git must be present before checkout, otherwise actions/checkout
+      # falls back to the REST API and the tree has no .git for the tag.
+      - name: Install git
+        run: dnf install -y git
+
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Mark repository as safe
+        run: git config --global --add safe.directory "$(pwd)"
+
+      # A tag v<version>[-<release>] builds <version>-<release> (release 1
+      # without the suffix) and must match __version__; other builds are
+      # snapshots 0.<timestamp>.git<hash>.
+      - name: Set build environment
+        run: |
+          VERSION=$(sed -n "s/^__version__ = '\(.*\)'$/\1/p" \
+            ovirt_ovn_metadata_agent/__init__.py)
+          TAG=$(git tag --points-at HEAD 'v*' | head -1)
+          if [[ -n "$TAG" ]]; then
+            if [[ "$TAG" =~ ^v([0-9.]+)(-([0-9]+))?$ ]]; then
+              if [[ "${BASH_REMATCH[1]}" != "$VERSION" ]]; then
+                echo "::error::tag $TAG does not match __version__ $VERSION"
+                exit 1
+              fi
+              echo "PACKAGE_RPM_RELEASE=${BASH_REMATCH[3]:-1}" >> "$GITHUB_ENV"
+            else
+              echo "::error::tag $TAG is not v<version>[-<release>]"
+              exit 1
+            fi
+          else
+            echo "RELEASE_SUFFIX=.$(date --utc +%Y%m%d%H%M%S).git$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          fi
+
+      # make rpm, rpmlint, then dnf install with the dependencies from the
+      # oVirt repositories and an import check of every module.
+      - name: Build, lint and install the RPM
+        run: automation/build-rpm.sh install
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p exported-artifacts
+          find tmp.repos -iname '*.rpm' -exec mv {} exported-artifacts/ \;
+          mv ./*.tar.gz exported-artifacts/
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpm-${{ matrix.shortcut }}
+          path: exported-artifacts
+
+  # A tag v* creates a draft GitHub release with the el8, el9 and el10 RPMs,
+  # the source RPM and the tarball; the maintainer writes the notes and
+  # publishes it (see Maintainers.md).
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: rpm-el*-alma
+          path: artifacts
+
+      - name: Select release assets
+        run: |
+          mkdir -p assets
+          cp artifacts/rpm-el*-alma/*.noarch.rpm assets/
+          cp artifacts/rpm-el9-alma/*.src.rpm assets/
+          cp artifacts/rpm-el9-alma/*.tar.gz assets/
+          ls -l assets
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: >-
+          gh release create "$TAG" assets/*
+          --repo "$GITHUB_REPOSITORY"
+          --draft
+          --verify-tag
+          --title "$TAG"
+          --notes "Release notes: New / Changes / Packages / Upgrade."

@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.tox/
+.pytest_cache/
+build/
+dist/
+tmp.repos/
+exported-artifacts/
+/ovirt-ovn-metadata-agent.spec
+/ovirt-ovn-metadata-agent-*.tar.gz
+
+# Working documents (Russian, describe the private test stand): kept locally,
+# not published.
+/PLAN.md
+/DESCRIPTION.md
+/PHASE0-CHECKS.md
+/tasks/

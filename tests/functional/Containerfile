@@ -1,0 +1,21 @@
+# Functional test environment: OVN central + ovn-controller + OVS with the
+# userspace (netdev) datapath, so no kernel module is needed; haproxy and the
+# agent's dependencies. Run it privileged (netns, veth); see README.md.
+ARG BASE=quay.io/centos/centos:stream9
+FROM ${BASE}
+
+RUN dnf -y install centos-release-nfv-openvswitch \
+    && dnf -y install ovn24.03 ovn24.03-central ovn24.03-host \
+        openvswitch3.3 python3-openvswitch3.3 \
+        haproxy iproute iputils ethtool procps-ng python3-pip \
+        python3-pyyaml python3-jinja2 \
+        gcc python3-devel libxml2-devel libcurl-devel openssl-devel \
+    && dnf clean all \
+    && pip3 install --no-cache-dir 'ovsdbapp<3' pyroute2 pycdlib \
+        ovirt-engine-sdk-python pytest \
+    && groupadd -r ovirt-ovn-metadata \
+    && useradd -r -g ovirt-ovn-metadata -s /sbin/nologin ovirt-ovn-metadata
+
+COPY start-ovn.sh /usr/local/bin/start-ovn.sh
+ENTRYPOINT []
+CMD ["/usr/local/bin/start-ovn.sh"]

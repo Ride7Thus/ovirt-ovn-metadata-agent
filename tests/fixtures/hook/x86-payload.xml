@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?><domain type="qemu" xmlns:ns0="http://libvirt.org/schemas/domain/qemu/1.0" xmlns:ns1="http://ovirt.org/vm/tune/1.0" xmlns:ovirt-vm="http://ovirt.org/vm/1.0">
+    <name>fx-basic</name>
+    <uuid>34f1a248-f425-4b85-b2c0-ca428b7945e4</uuid>
+    <memory>131072</memory>
+    <currentMemory>131072</currentMemory>
+    <iothreads>1</iothreads>
+    <maxMemory slots="16">262144</maxMemory>
+    <vcpu current="1">16</vcpu>
+    <sysinfo type="smbios">
+        <system>
+            <entry name="manufacturer">oVirt</entry>
+            <entry name="product">RHEL</entry>
+            <entry name="version">8.10-1.15.el8</entry>
+            <entry name="family">oVirt</entry>
+            <entry name="serial">2e6a2ca8-775f-4ece-bc7f-ebe9afd4b55c</entry>
+            <entry name="uuid">34f1a248-f425-4b85-b2c0-ca428b7945e4</entry>
+        </system>
+    </sysinfo>
+    <clock adjustment="0" offset="variable">
+        <timer name="rtc" tickpolicy="catchup"/>
+        <timer name="pit" tickpolicy="delay"/>
+        <timer name="hpet" present="no"/>
+    </clock>
+    <features>
+        <acpi/>
+        <vmcoreinfo/>
+    </features>
+    <cpu match="exact">
+        
+        <topology cores="1" sockets="16" threads="1"/>
+        <numa>
+            <cell cpus="0-15" id="0" memory="131072"/>
+        </numa>
+    </cpu>
+    <cputune/>
+    <ns0:capabilities>
+        <ns0:add capability="blockdev"/>
+        <ns0:add capability="incremental-backup"/>
+    </ns0:capabilities>
+    <devices>
+        <input bus="usb" type="tablet"/>
+        <channel type="unix">
+            <target name="ovirt-guest-agent.0" type="virtio"/>
+            <source mode="bind" path="/var/lib/libvirt/qemu/channels/34f1a248-f425-4b85-b2c0-ca428b7945e4.ovirt-guest-agent.0"/>
+        </channel>
+        <channel type="unix">
+            <target name="org.qemu.guest_agent.0" type="virtio"/>
+            <source mode="bind" path="/var/lib/libvirt/qemu/channels/34f1a248-f425-4b85-b2c0-ca428b7945e4.org.qemu.guest_agent.0"/>
+        </channel>
+        <controller index="0" model="qemu-xhci" ports="8" type="usb">
+            <alias name="ua-0be91b7c-d4c1-4c43-95cb-f4b7a60f9a42"/>
+        </controller>
+        <controller index="0" ports="16" type="virtio-serial">
+            <alias name="ua-4707c5cd-ee83-4b9e-a236-7eb0faaac799"/>
+        </controller>
+        <video>
+            <model heads="1" type="virtio" vram="16384"/>
+            <alias name="ua-567a9b3d-3328-4864-8a55-66e521294390"/>
+        </video>
+        <sound model="ich9">
+            <alias name="ua-7f64481f-efe5-4468-965c-8e359f5d65d4"/>
+        </sound>
+        <controller index="0" model="virtio-scsi" type="scsi">
+            <driver iothread="1"/>
+            <alias name="ua-830a7d20-04e0-4c25-9eb1-720a041c459c"/>
+        </controller>
+        <memballoon model="virtio">
+            <stats period="5"/>
+            <alias name="ua-c432eda6-5b28-4e75-87c4-680cc036ef16"/>
+        </memballoon>
+        <rng model="virtio">
+            <backend model="random">/dev/urandom</backend>
+            <alias name="ua-e013b6cd-9f92-4567-943f-7511ee2d6f96"/>
+        </rng>
+        <graphics autoport="yes" passwd="*****" passwdValidTo="1970-01-01T00:00:01" port="-1" type="vnc">
+            <listen network="vdsm-ovirtmgmt" type="network"/>
+        </graphics>
+        <controller model="pcie-root" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <controller model="pcie-root-port" type="pci"/>
+        <disk device="cdrom" snapshot="no" type="file">
+            <driver error_policy="report" name="qemu" type="raw"/>
+            <source file="/run/vdsm/payload/34f1a248-f425-4b85-b2c0-ca428b7945e4.img" startupPolicy="optional">
+                <seclabel model="dac" relabel="no" type="none"/>
+            </source>
+            <target bus="sata" dev="sdb"/>
+            <readonly/>
+            <alias name="ua-8b57147e-a0c6-4199-987c-eb63cbb9832e"/>
+        </disk>
+        <disk device="cdrom" snapshot="no" type="file">
+            <driver error_policy="report" name="qemu" type="raw"/>
+            <source file="" startupPolicy="optional">
+                <seclabel model="dac" relabel="no" type="none"/>
+            </source>
+            <target bus="sata" dev="sdc"/>
+            <readonly/>
+            <alias name="ua-0a43c066-c050-491a-8094-1f0a6e1da1c8"/>
+        </disk>
+        <interface type="bridge">
+            <model type="virtio"/>
+            <link state="up"/>
+            <source bridge="br-int"/>
+            <alias name="ua-9efa8e84-4334-42f5-a78e-4cad87217042"/>
+            <boot order="1"/>
+            <mac address="56:6f:83:94:00:0c"/>
+            <mtu size="1442"/>
+            <bandwidth/>
+            <virtualport type="openvswitch">
+                <parameters interfaceid="5494e17f-54b9-46bb-84ec-7f5b7fb0bf6b"/>
+            </virtualport>
+        </interface>
+    </devices>
+    <pm>
+        <suspend-to-disk enabled="no"/>
+        <suspend-to-mem enabled="no"/>
+    </pm>
+    <os>
+        <type arch="x86_64" machine="pc-q35-rhel8.6.0">hvm</type>
+        <smbios mode="sysinfo"/>
+    </os>
+    <metadata>
+        <ns1:qos/>
+        <ovirt-vm:vm>
+            <ovirt-vm:minGuaranteedMemoryMb type="int">128</ovirt-vm:minGuaranteedMemoryMb>
+            <ovirt-vm:clusterVersion>4.7</ovirt-vm:clusterVersion>
+            <ovirt-vm:custom/>
+            <ovirt-vm:device alias="ua-9efa8e84-4334-42f5-a78e-4cad87217042" mac_address="56:6f:83:94:00:0c">
+                <ovirt-vm:custom>
+                    <ovirt-vm:provider_type>EXTERNAL_NETWORK</ovirt-vm:provider_type>
+                    <ovirt-vm:security_groups>Default</ovirt-vm:security_groups>
+                    <ovirt-vm:vnic_id>5494e17f-54b9-46bb-84ec-7f5b7fb0bf6b</ovirt-vm:vnic_id>
+                    <ovirt-vm:plugin_type>OVIRT_PROVIDER_OVN</ovirt-vm:plugin_type>
+                    <ovirt-vm:provider_type>EXTERNAL_NETWORK</ovirt-vm:provider_type>
+                    <ovirt-vm:security_groups>Default</ovirt-vm:security_groups>
+                    <ovirt-vm:vnic_id>5494e17f-54b9-46bb-84ec-7f5b7fb0bf6b</ovirt-vm:vnic_id>
+                    <ovirt-vm:plugin_type>OVIRT_PROVIDER_OVN</ovirt-vm:plugin_type>
+                </ovirt-vm:custom>
+            </ovirt-vm:device>
+            <ovirt-vm:launchPaused>false</ovirt-vm:launchPaused>
+            <ovirt-vm:device devtype="disk" name="sdb">
+                <ovirt-vm:payload>
+                    <ovirt-vm:volId>config-2</ovirt-vm:volId>
+                    <ovirt-vm:file path="openstack/latest/meta_data.json">ewogICJwdWJsaWNfa2V5cyIgOiBbICJzc2gtZWQyNTUxOSBBQUFBQzNOemFDMWxaREkxTlRFNUFBQUFJR3EwZFo3S3E3eDBtS2NDMXlWYjVtUDhDMG8wV21QNXk4UXcycjBsMmYxYSB1c2VyMUBleGFtcGxlIiBdLAogICJhdmFpbGFiaWxpdHlfem9uZSIgOiAibm92YSIsCiAgImhvc3RuYW1lIiA6ICJiYXNpYy5leGFtcGxlLmNvbSIsCiAgImxhdW5jaF9pbmRleCIgOiAiMCIsCiAgIm1ldGEiIDogewogICAgInJvbGUiIDogInNlcnZlciIsCiAgICAiZHNtb2RlIiA6ICJsb2NhbCIsCiAgICAiZXNzZW50aWFsIiA6ICJmYWxzZSIKICB9LAogICJuYW1lIiA6ICJiYXNpYy5leGFtcGxlLmNvbSIsCiAgInV1aWQiIDogIjM3MWE1ZTgwLTc1YTgtNGExMS1hYmYwLWFjOTRhNTlhM2QxNCIKfQ==</ovirt-vm:file>
+                    <ovirt-vm:file path="openstack/latest/user_data">I2Nsb3VkLWNvbmZpZwpvdXRwdXQ6CiAgYWxsOiAnPj4gL3Zhci9sb2cvY2xvdWQtaW5pdC1vdXRwdXQubG9nJwpkaXNhYmxlX3Jvb3Q6IGZhbHNlCnJ1bmNtZDoKLSAnc2VkIC1pICcnL15kYXRhc291cmNlX2xpc3Q6IC9kJycgL2V0Yy9jbG91ZC9jbG91ZC5jZmc7IGVjaG8gJydkYXRhc291cmNlX2xpc3Q6CiAgWyJOb0Nsb3VkIiwgIkNvbmZpZ0RyaXZlIl0nJyA+PiAvZXRjL2Nsb3VkL2Nsb3VkLmNmZycKc3NoX2RlbGV0ZWtleXM6IGZhbHNlCnNzaF9wd2F1dGg6IHRydWUKY2hwYXNzd2Q6CiAgZXhwaXJlOiBmYWxzZQo=</ovirt-vm:file>
+                </ovirt-vm:payload>
+            </ovirt-vm:device>
+            <ovirt-vm:resumeBehavior>auto_resume</ovirt-vm:resumeBehavior>
+            <ovirt-vm:ballooningEnabled>true</ovirt-vm:ballooningEnabled>
+            <ovirt-vm:cpuPolicy>none</ovirt-vm:cpuPolicy>
+        </ovirt-vm:vm>
+    </metadata>
+</domain>

@@ -1,0 +1,28 @@
+{#-
+  Example of [METADATA] user-data-template (Jinja2, sandboxed, undefined
+  names are errors). As is, it renders exactly what the agent renders
+  without a template; copy it, change it and set
+  user-data-template = /etc/ovirt-ovn-metadata-agent/user-data.j2
+
+  Used for cloud-config user_data rendered from the engine data only: not
+  for the payload ISO copy (Run Once, engine down) and not for Ignition.
+
+  Context:
+    vm             the VM: vm.name, vm.hostname, vm.fqdn, vm.cluster_name,
+                   vm.datacenter_name, vm.template_id, vm.user_name,
+                   vm.timezone, vm.ssh_keys, vm.custom_properties
+                   (pairs), vm.tags, vm.instance_type, vm.os_type, ...
+    cloud_config   the YAML part of the built-in render (a dict); holds
+                   "password" only inside the root password window
+    custom_script  the custom script of the VM ('' if none)
+    root_password  the root password or none, by the same rules
+  Filter: to_yaml.
+
+  Example change: add a package to every VM
+    {%- set config = dict(cloud_config, packages=['qemu-guest-agent']) %}
+  and dump config instead of cloud_config.
+
+  Output that is empty or white space means "no user_data" (404).
+-#}
+#cloud-config
+{{ cloud_config | to_yaml }}{{ custom_script }}

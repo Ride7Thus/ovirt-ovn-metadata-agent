@@ -1,0 +1,343 @@
+<domain type='qemu' id='25' xmlns:qemu='http://libvirt.org/schemas/domain/qemu/1.0'>
+  <name>fx-runonce</name>
+  <uuid>6ef62f88-3c72-4e30-97f4-97cdf5659359</uuid>
+  <metadata xmlns:ns1="http://ovirt.org/vm/tune/1.0" xmlns:ovirt-vm="http://ovirt.org/vm/1.0">
+    <ns1:qos/>
+    <ovirt-vm:vm xmlns:ovirt-vm="http://ovirt.org/vm/1.0">
+    <ovirt-vm:balloonTarget type="int">131072</ovirt-vm:balloonTarget>
+    <ovirt-vm:ballooningEnabled>true</ovirt-vm:ballooningEnabled>
+    <ovirt-vm:clusterVersion>4.7</ovirt-vm:clusterVersion>
+    <ovirt-vm:cpuPolicy>none</ovirt-vm:cpuPolicy>
+    <ovirt-vm:destroy_on_reboot type="bool">False</ovirt-vm:destroy_on_reboot>
+    <ovirt-vm:launchPaused>false</ovirt-vm:launchPaused>
+    <ovirt-vm:memGuaranteedSize type="int">128</ovirt-vm:memGuaranteedSize>
+    <ovirt-vm:minGuaranteedMemoryMb type="int">128</ovirt-vm:minGuaranteedMemoryMb>
+    <ovirt-vm:resumeBehavior>auto_resume</ovirt-vm:resumeBehavior>
+    <ovirt-vm:startTime type="float">1798222555.1809363</ovirt-vm:startTime>
+    <ovirt-vm:device alias="ua-918efa3c-7cbc-4720-a090-94e22d4cdd86" mac_address="56:6f:83:94:00:13">
+        <ovirt-vm:network>meta-net</ovirt-vm:network>
+        <ovirt-vm:custom>
+            <ovirt-vm:plugin_type>OVIRT_PROVIDER_OVN</ovirt-vm:plugin_type>
+            <ovirt-vm:provider_type>EXTERNAL_NETWORK</ovirt-vm:provider_type>
+            <ovirt-vm:security_groups>Default</ovirt-vm:security_groups>
+            <ovirt-vm:vnic_id>a4d65701-77db-4047-a270-152e734d2337</ovirt-vm:vnic_id>
+        </ovirt-vm:custom>
+    </ovirt-vm:device>
+    <ovirt-vm:device devtype="disk" name="sdb">
+        <ovirt-vm:managed type="bool">False</ovirt-vm:managed>
+        <ovirt-vm:specParams>
+            <ovirt-vm:vmPayload>
+                <ovirt-vm:volId>config-2</ovirt-vm:volId>
+                <ovirt-vm:file path="openstack/latest/meta_data.json">ewogICJwdWJsaWNfa2V5cyIgOiBbICJzc2gtcnNhIEFBQUFCM056YUMxeWMyRUFBQUFEQVFBQkFBQUJBUUM3ZmFrZSB1c2VyMkBleGFtcGxlIiBdLAogICJhdmFpbGFiaWxpdHlfem9uZSIgOiAibm92YSIsCiAgImhvc3RuYW1lIiA6ICJhZnRlci1ydW5vbmNlIiwKICAibGF1bmNoX2luZGV4IiA6ICIwIiwKICAibWV0YSIgOiB7CiAgICAicm9sZSIgOiAic2VydmVyIiwKICAgICJkc21vZGUiIDogImxvY2FsIiwKICAgICJlc3NlbnRpYWwiIDogImZhbHNlIgogIH0sCiAgIm5hbWUiIDogImFmdGVyLXJ1bm9uY2UiLAogICJ1dWlkIiA6ICJmZjQ5NjNkNi0yNWIyLTRlMDMtODE4Zi1mMDk5YWNhNzI3OGUiCn0=</ovirt-vm:file>
+                <ovirt-vm:file path="openstack/latest/user_data">I2Nsb3VkLWNvbmZpZwpvdXRwdXQ6CiAgYWxsOiAnPj4gL3Zhci9sb2cvY2xvdWQtaW5pdC1vdXRwdXQubG9nJwpwYXNzd29yZDogc2VjcmV0CmRpc2FibGVfcm9vdDogZmFsc2UKcnVuY21kOgotICdzZWQgLWkgJycvXmRhdGFzb3VyY2VfbGlzdDogL2QnJyAvZXRjL2Nsb3VkL2Nsb3VkLmNmZzsgZWNobyAnJ2RhdGFzb3VyY2VfbGlzdDoKICBbIk5vQ2xvdWQiLCAiQ29uZmlnRHJpdmUiXScnID4+IC9ldGMvY2xvdWQvY2xvdWQuY2ZnJwpzc2hfZGVsZXRla2V5czogZmFsc2UKc3NoX3B3YXV0aDogdHJ1ZQpjaHBhc3N3ZDoKICBleHBpcmU6IGZhbHNlCnVzZXI6IHJ1bm9uY2UtdXNlcgpydW5jbWQ6CiAgLSB0b3VjaCAvdG1wL3J1bm9uY2UK</ovirt-vm:file>
+            </ovirt-vm:vmPayload>
+        </ovirt-vm:specParams>
+    </ovirt-vm:device>
+    <ovirt-vm:device devtype="disk" name="sdc">
+        <ovirt-vm:managed type="bool">False</ovirt-vm:managed>
+    </ovirt-vm:device>
+</ovirt-vm:vm>
+  </metadata>
+  <maxMemory slots='16' unit='KiB'>262144</maxMemory>
+  <memory unit='KiB'>131072</memory>
+  <currentMemory unit='KiB'>131072</currentMemory>
+  <vcpu placement='static' current='1'>16</vcpu>
+  <iothreads>1</iothreads>
+  <cputune>
+    <vcpupin vcpu='0' cpuset='0-7'/>
+  </cputune>
+  <resource>
+    <partition>/machine</partition>
+  </resource>
+  <sysinfo type='smbios'>
+    <system>
+      <entry name='manufacturer'>oVirt</entry>
+      <entry name='product'>RHEL</entry>
+      <entry name='version'>8.10-1.15.el8</entry>
+      <entry name='serial'>2e6a2ca8-775f-4ece-bc7f-ebe9afd4b55c</entry>
+      <entry name='uuid'>6ef62f88-3c72-4e30-97f4-97cdf5659359</entry>
+      <entry name='family'>oVirt</entry>
+    </system>
+  </sysinfo>
+  <os>
+    <type arch='x86_64' machine='pc-q35-rhel8.6.0'>hvm</type>
+    <smbios mode='sysinfo'/>
+  </os>
+  <features>
+    <acpi/>
+    <vmcoreinfo state='on'/>
+  </features>
+  <cpu mode='custom' match='exact' check='full'>
+    <model fallback='forbid'>qemu64</model>
+    <topology sockets='16' dies='1' cores='1' threads='1'/>
+    <feature policy='require' name='hypervisor'/>
+    <feature policy='require' name='lahf_lm'/>
+    <numa>
+      <cell id='0' cpus='0-15' memory='131072' unit='KiB'/>
+    </numa>
+  </cpu>
+  <clock offset='variable' adjustment='0' basis='utc'>
+    <timer name='rtc' tickpolicy='catchup'/>
+    <timer name='pit' tickpolicy='delay'/>
+    <timer name='hpet' present='no'/>
+  </clock>
+  <on_poweroff>destroy</on_poweroff>
+  <on_reboot>restart</on_reboot>
+  <on_crash>destroy</on_crash>
+  <pm>
+    <suspend-to-mem enabled='no'/>
+    <suspend-to-disk enabled='no'/>
+  </pm>
+  <devices>
+    <emulator>/usr/libexec/qemu-kvm</emulator>
+    <disk type='file' device='cdrom'>
+      <driver name='qemu' type='raw' error_policy='report'/>
+      <source file='/run/vdsm/payload/6ef62f88-3c72-4e30-97f4-97cdf5659359.img' startupPolicy='optional' index='2'>
+        <seclabel model='dac' relabel='no'/>
+      </source>
+      <backingStore/>
+      <target dev='sdb' bus='sata'/>
+      <readonly/>
+      <alias name='ua-d0ee846b-8464-494b-9d75-870d0bb86c0e'/>
+      <address type='drive' controller='0' bus='0' target='0' unit='1'/>
+    </disk>
+    <disk type='file' device='cdrom'>
+      <driver name='qemu' error_policy='report'/>
+      <source startupPolicy='optional'/>
+      <target dev='sdc' bus='sata'/>
+      <readonly/>
+      <alias name='ua-5bbb0b8b-efd4-4ecd-956c-917a29b3241e'/>
+      <address type='drive' controller='0' bus='0' target='0' unit='2'/>
+    </disk>
+    <controller type='pci' index='1' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='1' port='0x10'/>
+      <alias name='pci.1'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x0' multifunction='on'/>
+    </controller>
+    <controller type='pci' index='2' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='2' port='0x11'/>
+      <alias name='pci.2'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x1'/>
+    </controller>
+    <controller type='pci' index='3' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='3' port='0x12'/>
+      <alias name='pci.3'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x2'/>
+    </controller>
+    <controller type='pci' index='4' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='4' port='0x13'/>
+      <alias name='pci.4'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x3'/>
+    </controller>
+    <controller type='pci' index='5' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='5' port='0x14'/>
+      <alias name='pci.5'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x4'/>
+    </controller>
+    <controller type='pci' index='6' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='6' port='0x15'/>
+      <alias name='pci.6'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x5'/>
+    </controller>
+    <controller type='pci' index='7' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='7' port='0x16'/>
+      <alias name='pci.7'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x6'/>
+    </controller>
+    <controller type='pci' index='8' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='8' port='0x17'/>
+      <alias name='pci.8'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x7'/>
+    </controller>
+    <controller type='pci' index='9' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='9' port='0x18'/>
+      <alias name='pci.9'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x0' multifunction='on'/>
+    </controller>
+    <controller type='pci' index='10' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='10' port='0x19'/>
+      <alias name='pci.10'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x1'/>
+    </controller>
+    <controller type='pci' index='11' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='11' port='0x1a'/>
+      <alias name='pci.11'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x2'/>
+    </controller>
+    <controller type='pci' index='12' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='12' port='0x1b'/>
+      <alias name='pci.12'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x3'/>
+    </controller>
+    <controller type='pci' index='13' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='13' port='0x1c'/>
+      <alias name='pci.13'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x4'/>
+    </controller>
+    <controller type='pci' index='14' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='14' port='0x1d'/>
+      <alias name='pci.14'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x5'/>
+    </controller>
+    <controller type='pci' index='15' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='15' port='0x1e'/>
+      <alias name='pci.15'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x6'/>
+    </controller>
+    <controller type='pci' index='16' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='16' port='0x1f'/>
+      <alias name='pci.16'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x7'/>
+    </controller>
+    <controller type='pci' index='17' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='17' port='0x20'/>
+      <alias name='pci.17'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x0' multifunction='on'/>
+    </controller>
+    <controller type='pci' index='18' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='18' port='0x21'/>
+      <alias name='pci.18'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x1'/>
+    </controller>
+    <controller type='pci' index='19' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='19' port='0x22'/>
+      <alias name='pci.19'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x2'/>
+    </controller>
+    <controller type='pci' index='20' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='20' port='0x23'/>
+      <alias name='pci.20'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x3'/>
+    </controller>
+    <controller type='pci' index='21' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='21' port='0x24'/>
+      <alias name='pci.21'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x4'/>
+    </controller>
+    <controller type='pci' index='22' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='22' port='0x25'/>
+      <alias name='pci.22'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x5'/>
+    </controller>
+    <controller type='pci' index='0' model='pcie-root'>
+      <alias name='pcie.0'/>
+    </controller>
+    <controller type='pci' index='23' model='pcie-root-port'>
+      <model name='pcie-root-port'/>
+      <target chassis='23' port='0x26'/>
+      <alias name='pci.23'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x6'/>
+    </controller>
+    <controller type='usb' index='0' model='qemu-xhci' ports='8'>
+      <alias name='ua-2d9a8b98-d1d0-40c8-9561-b460a9173fe9'/>
+      <address type='pci' domain='0x0000' bus='0x02' slot='0x00' function='0x0'/>
+    </controller>
+    <controller type='virtio-serial' index='0' ports='16'>
+      <alias name='ua-2e3242d5-3947-4ea0-a024-8f92ced4dfae'/>
+      <address type='pci' domain='0x0000' bus='0x03' slot='0x00' function='0x0'/>
+    </controller>
+    <controller type='sata' index='0'>
+      <alias name='ide'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x1f' function='0x2'/>
+    </controller>
+    <controller type='scsi' index='0' model='virtio-scsi'>
+      <driver iothread='1'/>
+      <alias name='ua-7b6041b3-a627-4619-98c0-ae57cda765b3'/>
+      <address type='pci' domain='0x0000' bus='0x04' slot='0x00' function='0x0'/>
+    </controller>
+    <interface type='bridge'>
+      <mac address='56:6f:83:94:00:13'/>
+      <source bridge='br-int'/>
+      <virtualport type='openvswitch'>
+        <parameters interfaceid='a4d65701-77db-4047-a270-152e734d2337'/>
+      </virtualport>
+      <target dev='vnet24'/>
+      <model type='virtio'/>
+      <link state='up'/>
+      <mtu size='1442'/>
+      <boot order='1'/>
+      <alias name='ua-918efa3c-7cbc-4720-a090-94e22d4cdd86'/>
+      <address type='pci' domain='0x0000' bus='0x01' slot='0x00' function='0x0'/>
+    </interface>
+    <channel type='unix'>
+      <source mode='bind' path='/var/lib/libvirt/qemu/channels/6ef62f88-3c72-4e30-97f4-97cdf5659359.ovirt-guest-agent.0'/>
+      <target type='virtio' name='ovirt-guest-agent.0' state='disconnected'/>
+      <alias name='channel0'/>
+      <address type='virtio-serial' controller='0' bus='0' port='1'/>
+    </channel>
+    <channel type='unix'>
+      <source mode='bind' path='/var/lib/libvirt/qemu/channels/6ef62f88-3c72-4e30-97f4-97cdf5659359.org.qemu.guest_agent.0'/>
+      <target type='virtio' name='org.qemu.guest_agent.0' state='disconnected'/>
+      <alias name='channel1'/>
+      <address type='virtio-serial' controller='0' bus='0' port='2'/>
+    </channel>
+    <input type='tablet' bus='usb'>
+      <alias name='input0'/>
+      <address type='usb' bus='0' port='1'/>
+    </input>
+    <input type='mouse' bus='ps2'>
+      <alias name='input1'/>
+    </input>
+    <input type='keyboard' bus='ps2'>
+      <alias name='input2'/>
+    </input>
+    <graphics type='vnc' port='5902' autoport='yes' listen='192.0.2.10' passwdValidTo='1970-01-01T00:00:01'>
+      <listen type='network' address='192.0.2.10' network='vdsm-ovirtmgmt'/>
+    </graphics>
+    <sound model='ich9'>
+      <alias name='ua-da766837-d382-4cf0-8fe3-19f7020da105'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x1b' function='0x0'/>
+    </sound>
+    <audio id='1' type='none'/>
+    <video>
+      <model type='virtio' vram='16384' heads='1' primary='yes'/>
+      <alias name='ua-5ce69eb4-a66a-4678-94fe-a10ae9b3dcf7'/>
+      <address type='pci' domain='0x0000' bus='0x00' slot='0x01' function='0x0'/>
+    </video>
+    <memballoon model='virtio'>
+      <stats period='5'/>
+      <alias name='ua-f7b7a0e1-c938-4074-8af4-b11e5eb70375'/>
+      <address type='pci' domain='0x0000' bus='0x05' slot='0x00' function='0x0'/>
+    </memballoon>
+    <rng model='virtio'>
+      <backend model='random'>/dev/urandom</backend>
+      <alias name='ua-742ff52c-f341-457c-9fea-fda563238d34'/>
+      <address type='pci' domain='0x0000' bus='0x06' slot='0x00' function='0x0'/>
+    </rng>
+  </devices>
+  <seclabel type='dynamic' model='selinux' relabel='yes'>
+    <label>system_u:system_r:svirt_tcg_t:s0:c216,c379</label>
+    <imagelabel>system_u:object_r:svirt_image_t:s0:c216,c379</imagelabel>
+  </seclabel>
+  <seclabel type='dynamic' model='dac' relabel='yes'>
+    <label>+107:+107</label>
+    <imagelabel>+107:+107</imagelabel>
+  </seclabel>
+  <qemu:capabilities>
+    <qemu:add capability='blockdev'/>
+    <qemu:add capability='incremental-backup'/>
+  </qemu:capabilities>
+</domain>
+

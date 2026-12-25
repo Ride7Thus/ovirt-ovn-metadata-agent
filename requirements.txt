@@ -1,0 +1,6 @@
+ovsdbapp
+ovirt-engine-sdk-python
+pyroute2
+pycdlib
+PyYAML
+Jinja2

@@ -1,0 +1,68 @@
+{#-
+  haproxy config of one metadata network (Jinja2).
+
+  A copy may be used instead: [HAPROXY] template = <path>. It is read each
+  time a haproxy is (re)started; running processes keep their config.
+
+  Variables:
+    metadata_ip, metadata_port   169.254.169.254, 80
+    network_id   id of the network
+    key          secret of the network
+    socket       the agent's unix socket
+    pidfile      pid file the agent watches (keep "pidfile" and "daemon")
+    user, group  [HAPROXY] user / group
+    rate_limit   none, or base_window, base_limit, burst_window, burst_limit
+
+  The agent refuses a rendered config without the header lines marked
+  "required": they keep clients from forging their identity.
+-#}
+global
+    log         /dev/log local0 info
+    log-tag     haproxy-ovn-metadata-{{ network_id }}
+    user        {{ user }}
+    group       {{ group }}
+    maxconn     1024
+    nbthread    2
+    pidfile     {{ pidfile }}
+    daemon
+
+defaults
+    log                     global
+    mode                    http
+    option                  httplog
+    option                  dontlognull
+    option                  http-server-close
+    retries                 3
+    timeout http-request    30s
+    timeout connect         30s
+    timeout client          32s
+    timeout server          32s
+    timeout http-keep-alive 30s
+
+{% if rate_limit %}
+backend base_rate_limiter
+    stick-table type ip size 10k expire {{ rate_limit.base_window }}s store http_req_rate({{ rate_limit.base_window }}s)
+
+backend burst_rate_limiter
+    stick-table type ip size 10k expire {{ rate_limit.burst_window }}s store http_req_rate({{ rate_limit.burst_window }}s)
+
+{% endif %}
+listen metadata
+    bind {{ metadata_ip }}:{{ metadata_port }}
+    server agent {{ socket }}
+{% if rate_limit %}
+    http-request track-sc0 src table base_rate_limiter
+    http-request track-sc1 src table burst_rate_limiter
+    http-request deny deny_status 429 if { src_http_req_rate(base_rate_limiter) gt {{ rate_limit.base_limit }} }
+    http-request deny deny_status 429 if { src_http_req_rate(burst_rate_limiter) gt {{ rate_limit.burst_limit }} }
+{% endif %}
+    # required
+    http-request  del-header X-oVirt-Network-ID
+    http-request  del-header X-oVirt-IP
+    http-request  del-header X-oVirt-Metadata-Key
+    http-request  set-header X-oVirt-Network-ID   {{ network_id }}
+    http-request  set-header X-oVirt-IP           %[src]
+    http-request  set-header X-oVirt-Metadata-Key {{ key }}
+    http-response del-header X-oVirt-Network-ID
+    http-response del-header X-oVirt-IP
+    http-response del-header X-oVirt-Metadata-Key

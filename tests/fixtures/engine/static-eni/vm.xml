@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<vm href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6" id="7218aa17-5270-492f-84ec-4c1f4e177fd6">
+    <actions>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/detach" rel="detach"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/shutdown" rel="shutdown"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/start" rel="start"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/stop" rel="stop"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/suspend" rel="suspend"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/reset" rel="reset"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/ticket" rel="ticket"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/reboot" rel="reboot"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/cancelmigration" rel="cancelmigration"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/migrate" rel="migrate"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/commitsnapshot" rel="commitsnapshot"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/clone" rel="clone"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/freezefilesystems" rel="freezefilesystems"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/logon" rel="logon"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/maintenance" rel="maintenance"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/previewsnapshot" rel="previewsnapshot"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/autopincpuandnumanodes" rel="autopincpuandnumanodes"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/reordermacaddresses" rel="reordermacaddresses"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/thawfilesystems" rel="thawfilesystems"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/undosnapshot" rel="undosnapshot"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/screenshot" rel="screenshot"/>
+        <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/export" rel="export"/>
+    </actions>
+    <name>fx-static-eni</name>
+    <description></description>
+    <comment></comment>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/affinitylabels" rel="affinitylabels"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/katelloerrata" rel="katelloerrata"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/permissions" rel="permissions"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/tags" rel="tags"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/snapshots" rel="snapshots"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/applications" rel="applications"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/hostdevices" rel="hostdevices"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/numanodes" rel="numanodes"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/reporteddevices" rel="reporteddevices"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/sessions" rel="sessions"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/backups" rel="backups"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/checkpoints" rel="checkpoints"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/graphicsconsoles" rel="graphicsconsoles"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/cdroms" rel="cdroms"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/nics" rel="nics"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/watchdogs" rel="watchdogs"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/diskattachments" rel="diskattachments"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/mediateddevices" rel="mediateddevices"/>
+    <link href="/ovirt-engine/api/vms/7218aa17-5270-492f-84ec-4c1f4e177fd6/statistics" rel="statistics"/>
+    <auto_pinning_policy>disabled</auto_pinning_policy>
+    <bios>
+        <boot_menu>
+            <enabled>false</enabled>
+        </boot_menu>
+        <type>q35_sea_bios</type>
+    </bios>
+    <console>
+        <enabled>false</enabled>
+    </console>
+    <cpu>
+        <architecture>x86_64</architecture>
+        <topology>
+            <cores>1</cores>
+            <sockets>1</sockets>
+            <threads>1</threads>
+        </topology>
+    </cpu>
+    <cpu_pinning_policy>none</cpu_pinning_policy>
+    <cpu_shares>0</cpu_shares>
+    <creation_time>2026-12-25T18:15:20.299Z</creation_time>
+    <delete_protected>false</delete_protected>
+    <display>
+        <address>192.0.2.10</address>
+        <allow_override>false</allow_override>
+        <certificate>
+            <content>-----BEGIN CERTIFICATE-----
+REMOVED
+-----END CERTIFICATE-----
+</content>
+            <organization>test</organization>
+            <subject>O=test,CN=192.0.2.10</subject>
+        </certificate>
+        <copy_paste_enabled>true</copy_paste_enabled>
+        <disconnect_action>LOCK_SCREEN</disconnect_action>
+        <disconnect_action_delay>0</disconnect_action_delay>
+        <file_transfer_enabled>true</file_transfer_enabled>
+        <monitors>1</monitors>
+        <port>5902</port>
+        <smartcard_enabled>false</smartcard_enabled>
+        <type>vnc</type>
+        <video_type>vga</video_type>
+    </display>
+    <high_availability>
+        <enabled>false</enabled>
+        <priority>0</priority>
+    </high_availability>
+    <initialization>
+        <authorized_ssh_keys>ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq0dZ7Kq7x0mKcC1yVb5mP8C0o0WmP5y8Qw2r0l2f1a user1@example</authorized_ssh_keys>
+        <cloud_init_network_protocol>eni</cloud_init_network_protocol>
+        <dns_search>example.com lab.example.com</dns_search>
+        <dns_servers>10.99.0.1 1.1.1.1</dns_servers>
+        <host_name>static-eni</host_name>
+        <nic_configurations>
+            <nic_configuration>
+                <boot_protocol>static</boot_protocol>
+                <ip>
+                    <address>10.99.0.50</address>
+                    <gateway>10.99.0.1</gateway>
+                    <netmask>255.255.255.0</netmask>
+                </ip>
+                <ipv6/>
+                <ipv6_boot_protocol>none</ipv6_boot_protocol>
+                <name>eth0</name>
+                <on_boot>true</on_boot>
+            </nic_configuration>
+            <nic_configuration>
+                <boot_protocol>dhcp</boot_protocol>
+                <ip/>
+                <ipv6/>
+                <ipv6_boot_protocol>none</ipv6_boot_protocol>
+                <name>eth1</name>
+                <on_boot>true</on_boot>
+            </nic_configuration>
+        </nic_configurations>
+        <regenerate_ssh_keys>false</regenerate_ssh_keys>
+    </initialization>
+    <io>
+        <threads>1</threads>
+    </io>
+    <large_icon href="/ovirt-engine/api/icons/26a72739-d21d-4143-9dd3-86a3cb987dcf" id="26a72739-d21d-4143-9dd3-86a3cb987dcf"/>
+    <memory>134217728</memory>
+    <memory_policy>
+        <ballooning>true</ballooning>
+        <guaranteed>134217728</guaranteed>
+        <max>268435456</max>
+    </memory_policy>
+    <migration>
+        <auto_converge>inherit</auto_converge>
+        <compressed>inherit</compressed>
+        <encrypted>inherit</encrypted>
+        <parallel_migrations_policy>inherit</parallel_migrations_policy>
+    </migration>
+    <migration_downtime>-1</migration_downtime>
+    <multi_queues_enabled>true</multi_queues_enabled>
+    <origin>ovirt</origin>
+    <os>
+        <boot>
+            <devices>
+                <device>network</device>
+            </devices>
+        </boot>
+        <type>other_linux</type>
+    </os>
+    <placement_policy>
+        <affinity>migratable</affinity>
+    </placement_policy>
+    <rng_device>
+        <source>urandom</source>
+    </rng_device>
+    <small_icon href="/ovirt-engine/api/icons/18adbe46-022b-4e77-8784-17dc33e8cc25" id="18adbe46-022b-4e77-8784-17dc33e8cc25"/>
+    <soundcard_enabled>true</soundcard_enabled>
+    <sso>
+        <methods>
+            <method id="guest_agent"/>
+        </methods>
+    </sso>
+    <start_paused>false</start_paused>
+    <stateless>false</stateless>
+    <storage_error_resume_behaviour>auto_resume</storage_error_resume_behaviour>
+    <time_zone>
+        <name>Etc/GMT</name>
+    </time_zone>
+    <tpm_enabled>false</tpm_enabled>
+    <type>server</type>
+    <usb>
+        <enabled>false</enabled>
+    </usb>
+    <virtio_scsi>
+        <enabled>true</enabled>
+    </virtio_scsi>
+    <virtio_scsi_multi_queues_enabled>false</virtio_scsi_multi_queues_enabled>
+    <cluster href="/ovirt-engine/api/clusters/a5c4a955-7354-48e3-8233-2b93d65e4c05" id="a5c4a955-7354-48e3-8233-2b93d65e4c05"/>
+    <cpu_profile href="/ovirt-engine/api/cpuprofiles/36b9ae01-2839-4323-94db-83afcb61cebd" id="36b9ae01-2839-4323-94db-83afcb61cebd"/>
+    <quota id="9043becf-7f7e-42d7-9211-4117e0637546"/>
+    <next_run_configuration_exists>false</next_run_configuration_exists>
+    <run_once>false</run_once>
+    <start_time>2026-12-25T18:15:21.641Z</start_time>
+    <status>powering_up</status>
+    <stop_time>2026-12-25T18:15:20.301Z</stop_time>
+    <host href="/ovirt-engine/api/hosts/5caa6aa8-887b-4527-8924-e1b8601cec39" id="5caa6aa8-887b-4527-8924-e1b8601cec39"/>
+    <original_template href="/ovirt-engine/api/templates/00000000-0000-0000-0000-000000000000" id="00000000-0000-0000-0000-000000000000"/>
+    <template href="/ovirt-engine/api/templates/00000000-0000-0000-0000-000000000000" id="00000000-0000-0000-0000-000000000000"/>
+</vm>

@@ -1,0 +1,22 @@
+# Unit tests on el8: Python 3.6 and the library versions of the el8 and
+# oVirt 4.5 repositories (ovsdbapp 1.15, pyroute2 0.6, pycdlib 1.11,
+# ovirt-engine-sdk 4.6, PyYAML 3.12, requests 2.20, Jinja2 2.10).
+#
+#   podman build -t ovirt-ovn-metadata-agent-el8 -f tests/el8/Containerfile .
+#   podman run --rm -v $PWD:/src:ro ovirt-ovn-metadata-agent-el8
+FROM almalinux:8
+
+RUN dnf -y install python3 python3-pip python3-devel gcc \
+        libxml2-devel libcurl-devel openssl-devel \
+        python3-pyyaml python3-requests python3-jinja2 python3-pycurl \
+    && dnf clean all
+
+RUN pip3 install --no-cache-dir \
+        'ovsdbapp==1.15.3' \
+        'pyroute2==0.6.5' \
+        'pycdlib==1.11.0' \
+        'ovirt-engine-sdk-python==4.6.2' \
+        'pytest<7.1' \
+        'mock'
+
+CMD ["sh", "-c", "cp -r /src /tmp/w && cd /tmp/w && python3 -m pytest -q -p no:cacheprovider tests/unit"]

@@ -1,0 +1,50 @@
+{
+    "nic": [
+        {
+            "interface": "virtio",
+            "linked": "true",
+            "mac": {
+                "address": "56:6f:83:94:00:10"
+            },
+            "plugged": "true",
+            "synced": "true",
+            "vnic_profile": {
+                "href": "/ovirt-engine/api/vnicprofiles/39cc6adf-3032-49c0-977a-29c74a1db0d2",
+                "id": "39cc6adf-3032-49c0-977a-29c74a1db0d2"
+            },
+            "actions": {
+                "link": [
+                    {
+                        "href": "/ovirt-engine/api/vms/404eb3ed-b48a-4014-bf00-803c320dfbf7/nics/a57b3ddd-092c-480d-b1c6-aeeeee11bf07/activate",
+                        "rel": "activate"
+                    },
+                    {
+                        "href": "/ovirt-engine/api/vms/404eb3ed-b48a-4014-bf00-803c320dfbf7/nics/a57b3ddd-092c-480d-b1c6-aeeeee11bf07/deactivate",
+                        "rel": "deactivate"
+                    }
+                ]
+            },
+            "name": "nic1",
+            "vm": {
+                "href": "/ovirt-engine/api/vms/404eb3ed-b48a-4014-bf00-803c320dfbf7",
+                "id": "404eb3ed-b48a-4014-bf00-803c320dfbf7"
+            },
+            "link": [
+                {
+                    "href": "/ovirt-engine/api/vms/404eb3ed-b48a-4014-bf00-803c320dfbf7/nics/a57b3ddd-092c-480d-b1c6-aeeeee11bf07/networkfilterparameters",
+                    "rel": "networkfilterparameters"
+                },
+                {
+                    "href": "/ovirt-engine/api/vms/404eb3ed-b48a-4014-bf00-803c320dfbf7/nics/a57b3ddd-092c-480d-b1c6-aeeeee11bf07/reporteddevices",
+                    "rel": "reporteddevices"
+                },
+                {
+                    "href": "/ovirt-engine/api/vms/404eb3ed-b48a-4014-bf00-803c320dfbf7/nics/a57b3ddd-092c-480d-b1c6-aeeeee11bf07/statistics",
+                    "rel": "statistics"
+                }
+            ],
+            "href": "/ovirt-engine/api/vms/404eb3ed-b48a-4014-bf00-803c320dfbf7/nics/a57b3ddd-092c-480d-b1c6-aeeeee11bf07",
+            "id": "a57b3ddd-092c-480d-b1c6-aeeeee11bf07"
+        }
+    ]
+}

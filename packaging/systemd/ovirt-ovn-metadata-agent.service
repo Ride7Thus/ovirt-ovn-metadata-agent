@@ -1,0 +1,18 @@
+[Unit]
+Description=oVirt OVN metadata agent
+Documentation=https://github.com/Ride7Thus/ovirt-ovn-metadata-agent
+After=network-online.target openvswitch.service ovn-controller.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ovirt-ovn-metadata-agent run
+# haproxy processes of the networks stay on restart and stop: the agent
+# adopts them when it starts. "ovirt-ovn-metadata-agent cleanup" removes
+# them with the network namespaces.
+KillMode=process
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

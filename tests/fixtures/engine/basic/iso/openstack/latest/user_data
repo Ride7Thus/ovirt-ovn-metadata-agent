@@ -1,0 +1,11 @@
+#cloud-config
+output:
+  all: '>> /var/log/cloud-init-output.log'
+disable_root: false
+runcmd:
+- 'sed -i ''/^datasource_list: /d'' /etc/cloud/cloud.cfg; echo ''datasource_list:
+  ["NoCloud", "ConfigDrive"]'' >> /etc/cloud/cloud.cfg'
+ssh_deletekeys: false
+ssh_pwauth: true
+chpasswd:
+  expire: false

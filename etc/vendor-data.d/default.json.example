@@ -1,0 +1,3 @@
+{
+  "cloud-init": "#cloud-config\npackages:\n  - qemu-guest-agent\nruncmd:\n  - [systemctl, enable, --now, qemu-guest-agent]\n"
+}

@@ -1,0 +1,50 @@
+{
+    "nic": [
+        {
+            "interface": "virtio",
+            "linked": "true",
+            "mac": {
+                "address": "56:6f:83:94:00:12"
+            },
+            "plugged": "true",
+            "synced": "true",
+            "vnic_profile": {
+                "href": "/ovirt-engine/api/vnicprofiles/39cc6adf-3032-49c0-977a-29c74a1db0d2",
+                "id": "39cc6adf-3032-49c0-977a-29c74a1db0d2"
+            },
+            "actions": {
+                "link": [
+                    {
+                        "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/nics/e6516b5e-cdeb-4fcf-8d16-5e1ac03cf83e/activate",
+                        "rel": "activate"
+                    },
+                    {
+                        "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/nics/e6516b5e-cdeb-4fcf-8d16-5e1ac03cf83e/deactivate",
+                        "rel": "deactivate"
+                    }
+                ]
+            },
+            "name": "nic1",
+            "vm": {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb",
+                "id": "2713e49d-c816-4e93-b135-8f6ec11c9fdb"
+            },
+            "link": [
+                {
+                    "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/nics/e6516b5e-cdeb-4fcf-8d16-5e1ac03cf83e/networkfilterparameters",
+                    "rel": "networkfilterparameters"
+                },
+                {
+                    "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/nics/e6516b5e-cdeb-4fcf-8d16-5e1ac03cf83e/reporteddevices",
+                    "rel": "reporteddevices"
+                },
+                {
+                    "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/nics/e6516b5e-cdeb-4fcf-8d16-5e1ac03cf83e/statistics",
+                    "rel": "statistics"
+                }
+            ],
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/nics/e6516b5e-cdeb-4fcf-8d16-5e1ac03cf83e",
+            "id": "e6516b5e-cdeb-4fcf-8d16-5e1ac03cf83e"
+        }
+    ]
+}

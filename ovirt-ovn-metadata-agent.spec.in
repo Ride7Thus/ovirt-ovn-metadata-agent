@@ -1,0 +1,125 @@
+# ovirt-ovn-metadata-agent: the OpenStack and EC2 metadata service for oVirt
+# VMs in OVN networks. Built by "make rpm" from the tarball of "make dist".
+
+%global user ovirt-ovn-metadata
+%global statedir /run/%{name}
+%global pkglibdir %{_prefix}/lib/%{name}
+
+Name:           ovirt-ovn-metadata-agent
+Version:        @VERSION@
+Release:        @PACKAGE_RPM_RELEASE@%{?release_suffix}%{?dist}
+Summary:        OpenStack and EC2 metadata service for oVirt VMs in OVN networks
+%if 0%{?rhel} && 0%{?rhel} < 9
+License:        GPLv2+
+%else
+License:        GPL-2.0-or-later
+%endif
+URL:            https://github.com/Ride7Thus/ovirt-ovn-metadata-agent
+Source0:        %{name}-%{version}.tar.gz
+BuildArch:      noarch
+
+BuildRequires:  make
+BuildRequires:  python3-devel
+BuildRequires:  sed
+%if 0%{?rhel} && 0%{?rhel} < 9
+BuildRequires:  systemd
+%else
+BuildRequires:  systemd-rpm-macros
+%endif
+
+# The agent and the vdsm hook run on %%{__python3}: platform-python (3.6) on
+# el8, python3 on el9 (3.9) and el10 (3.12); python(abi) is required
+# automatically. python3-pyroute2 and python3-ovsdbapp come from the
+# OpenStack repositories that centos-release-ovirt45 enables.
+Requires:       python3-jinja2
+Requires:       python3-ovirt-engine-sdk4
+Requires:       python3-ovsdbapp
+Requires:       python3-pycdlib
+Requires:       python3-pyroute2
+Requires:       python3-pyyaml
+Requires:       haproxy
+Requires:       vdsm
+# OVS and ovn-controller as the OVN driver of oVirt hosts installs them.
+Requires:       ovirt-openvswitch-ovn-host
+Requires(pre):  shadow-utils
+Requires(post): shadow-utils
+%{?systemd_requires}
+
+%description
+ovirt-ovn-metadata-agent serves the OpenStack and EC2 metadata of oVirt VMs
+in OVN networks at 169.254.169.254, like neutron-ovn-metadata-agent: for
+every network with a metadata port in the OVN southbound database it runs
+haproxy in a network namespace of the host and answers from the oVirt
+engine REST API. A vdsm hook makes cloud-init of the VMs use the service.
+
+%prep
+%setup -q
+
+%build
+
+%install
+%make_install PYTHON=%{__python3} SITELIB=%{python3_sitelib}
+install -d -m 0750 %{buildroot}%{statedir}
+
+%pre
+getent group %{user} >/dev/null || groupadd -r %{user}
+getent passwd %{user} >/dev/null || \
+    useradd -r -g %{user} -d %{statedir} -s /sbin/nologin \
+        -c "oVirt OVN metadata haproxy" %{user}
+exit 0
+
+%post
+# The vdsm hook (user vdsm) reaches control.sock in the state directory
+# (0750 root:%%{user}). vdsmd gets the group on its next start.
+if getent passwd vdsm >/dev/null && \
+        ! id -nG vdsm | tr ' ' '\n' | grep -qx %{user}; then
+    usermod -a -G %{user} vdsm || :
+fi
+%tmpfiles_create %{_tmpfilesdir}/%{name}.conf
+%systemd_post %{name}.service
+
+%preun
+%systemd_preun %{name}.service
+# Removal, not upgrade: the stopped agent leaves haproxy and the network
+# namespaces running (KillMode=process); remove them.
+if [ $1 -eq 0 ]; then
+    %{_bindir}/%{name} cleanup >/dev/null 2>&1 || :
+fi
+
+%postun
+# Restarts a running agent on upgrade; haproxy processes stay.
+%systemd_postun_with_restart %{name}.service
+# Removal: the sockets and state files of the stopped agent.
+if [ $1 -eq 0 ]; then
+    rm -rf %{statedir}
+fi
+
+%files
+%license LICENSE
+%doc README.md
+%doc etc/user-data.j2.example
+%doc etc/vendor-data.d/default.json.example
+%doc etc/ec2-meta.d/example.conf.example
+%{python3_sitelib}/ovirt_ovn_metadata_agent/
+%{_bindir}/%{name}
+%{_libexecdir}/vdsm/hooks/before_vm_start/50_ovirt_ovn_metadata
+%dir %{_sysconfdir}/%{name}
+%config(noreplace) %attr(0640, root, %{user}) %{_sysconfdir}/%{name}/%{name}.conf
+%dir %attr(0750, root, root) %{_sysconfdir}/%{name}/conf.d
+%dir %{_sysconfdir}/%{name}/vendor-data.d
+%dir %{_sysconfdir}/%{name}/vendor-targets.d
+%dir %{_sysconfdir}/%{name}/ec2-meta.d
+%dir %{pkglibdir}
+%dir %{pkglibdir}/vendor-data.d
+%dir %{pkglibdir}/vendor-targets.d
+%dir %{pkglibdir}/ec2-meta.d
+%{_unitdir}/%{name}.service
+%{_tmpfilesdir}/%{name}.conf
+%{_sysusersdir}/%{name}.conf
+%ghost %dir %attr(0750, root, %{user}) %{statedir}
+
+%changelog
+* Fri Dec 25 2026 Ride7Thus <dred924@gmail.com> - 0.1.0-1
+- First release: OpenStack and EC2 metadata of oVirt VMs in OVN networks
+  from the engine REST API, IMDSv2, vendor_data with drop-in directories
+  and host services, EC2 meta-data providers, the vdsm hook

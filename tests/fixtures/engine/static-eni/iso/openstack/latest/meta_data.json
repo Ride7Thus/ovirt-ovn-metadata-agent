@@ -1,0 +1,18 @@
+{
+  "network-interfaces" : "auto eth0\niface eth0 inet static\n  address 10.99.0.50\n  netmask 255.255.255.0\n  gateway 10.99.0.1\n  dns-nameservers 10.99.0.1 1.1.1.1\n  dns-search example.com lab.example.com\nauto eth1\niface eth1 inet dhcp\n  dns-nameservers 10.99.0.1 1.1.1.1\n  dns-search example.com lab.example.com\n",
+  "public_keys" : [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq0dZ7Kq7x0mKcC1yVb5mP8C0o0WmP5y8Qw2r0l2f1a user1@example" ],
+  "availability_zone" : "nova",
+  "hostname" : "static-eni",
+  "launch_index" : "0",
+  "meta" : {
+    "role" : "server",
+    "dsmode" : "local",
+    "essential" : "false"
+  },
+  "name" : "static-eni",
+  "network_config" : {
+    "path" : "/etc/network/interfaces",
+    "content_path" : "/content/0000"
+  },
+  "uuid" : "478735f3-f9ed-4205-acc9-376daaf5646a"
+}

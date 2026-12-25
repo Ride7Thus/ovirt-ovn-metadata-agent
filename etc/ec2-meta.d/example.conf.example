@@ -1,0 +1,36 @@
+# EC2 meta-data provider: a service of the host that adds branches to
+# latest/meta-data/ for the VMs it knows. A package installs it as
+# /usr/lib/ovirt-ovn-metadata-agent/ec2-meta.d/<name>.conf (0644 root); the
+# administrator replaces it with a file of the same name in
+# /etc/ovirt-ovn-metadata-agent/ec2-meta.d/ or masks it with an empty file
+# or a link to /dev/null. Files are read again when changed.
+#
+# The agent POSTs {"vm-id", "instance-id", "hostname", "project-id",
+# "image-id", "metadata"} to url (identify the VM by vm-id) and expects
+#   200 {"autoscaling": {"target-lifecycle-state": "InService"},
+#        "spot": {"termination-time": "2026-12-25T10:00:00Z"},
+#        "tags": {"aws:autoscaling:groupName": "web"}}
+# (objects are directories, strings are leaves served as they are), or 404
+# if it does not serve the VM.
+
+[EC2]
+# http://..., https://... or unix:/<socket> (POST /).
+url=unix:/run/example/ec2.sock
+# Branches of meta-data/ the provider may serve, "a/b" for nested ones;
+# not built-in EC2 keys, not overlapping the paths of a provider earlier
+# in name order.
+paths=autoscaling,spot,events/recommendations
+# Merge the "tags" of the answer into tags/instance/ (needs [METADATA]
+# ec2-instance-tags=true); for aws:* keys the provider wins.
+tags=false
+# Seconds an answer is cached per VM.
+cache-ttl=5
+# Seconds a 404 (VM not served) is cached.
+negative-cache-ttl=60
+# Seconds the last answer is still served while the provider fails.
+stale-ttl=600
+# Request timeout (seconds); keep it small: a meta-data/ listing waits for
+# every provider in turn.
+timeout=2
+# CA bundle for https; default: [VENDORDATA] dynamic-ca-file.
+#ca-file=

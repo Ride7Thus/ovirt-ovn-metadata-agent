@@ -1,0 +1,325 @@
+{
+    "actions": {
+        "link": [
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/detach",
+                "rel": "detach"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/shutdown",
+                "rel": "shutdown"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/start",
+                "rel": "start"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/stop",
+                "rel": "stop"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/suspend",
+                "rel": "suspend"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/reset",
+                "rel": "reset"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/ticket",
+                "rel": "ticket"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/reboot",
+                "rel": "reboot"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/cancelmigration",
+                "rel": "cancelmigration"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/migrate",
+                "rel": "migrate"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/commitsnapshot",
+                "rel": "commitsnapshot"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/clone",
+                "rel": "clone"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/freezefilesystems",
+                "rel": "freezefilesystems"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/logon",
+                "rel": "logon"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/maintenance",
+                "rel": "maintenance"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/previewsnapshot",
+                "rel": "previewsnapshot"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/autopincpuandnumanodes",
+                "rel": "autopincpuandnumanodes"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/reordermacaddresses",
+                "rel": "reordermacaddresses"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/thawfilesystems",
+                "rel": "thawfilesystems"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/undosnapshot",
+                "rel": "undosnapshot"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/screenshot",
+                "rel": "screenshot"
+            },
+            {
+                "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/export",
+                "rel": "export"
+            }
+        ]
+    },
+    "auto_pinning_policy": "disabled",
+    "bios": {
+        "boot_menu": {
+            "enabled": "false"
+        },
+        "type": "q35_sea_bios"
+    },
+    "cluster": {
+        "href": "/ovirt-engine/api/clusters/a5c4a955-7354-48e3-8233-2b93d65e4c05",
+        "id": "a5c4a955-7354-48e3-8233-2b93d65e4c05"
+    },
+    "comment": "",
+    "console": {
+        "enabled": "false"
+    },
+    "cpu": {
+        "architecture": "x86_64",
+        "topology": {
+            "cores": "1",
+            "sockets": "1",
+            "threads": "1"
+        }
+    },
+    "cpu_pinning_policy": "none",
+    "cpu_profile": {
+        "href": "/ovirt-engine/api/cpuprofiles/36b9ae01-2839-4323-94db-83afcb61cebd",
+        "id": "36b9ae01-2839-4323-94db-83afcb61cebd"
+    },
+    "cpu_shares": "0",
+    "creation_time": 1798222529145,
+    "delete_protected": "false",
+    "description": "",
+    "display": {
+        "address": "192.0.2.10",
+        "allow_override": "false",
+        "certificate": {
+            "content": "-----BEGIN CERTIFICATE-----\nREMOVED\n-----END CERTIFICATE-----\n",
+            "organization": "test",
+            "subject": "O=test,CN=192.0.2.10"
+        },
+        "copy_paste_enabled": "true",
+        "disconnect_action": "LOCK_SCREEN",
+        "disconnect_action_delay": "0",
+        "file_transfer_enabled": "true",
+        "monitors": "1",
+        "port": "5902",
+        "smartcard_enabled": "false",
+        "type": "vnc",
+        "video_type": "vga"
+    },
+    "high_availability": {
+        "enabled": "false",
+        "priority": "0"
+    },
+    "host": {
+        "href": "/ovirt-engine/api/hosts/5caa6aa8-887b-4527-8924-e1b8601cec39",
+        "id": "5caa6aa8-887b-4527-8924-e1b8601cec39"
+    },
+    "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb",
+    "id": "2713e49d-c816-4e93-b135-8f6ec11c9fdb",
+    "initialization": {
+        "authorized_ssh_keys": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq0dZ7Kq7x0mKcC1yVb5mP8C0o0WmP5y8Qw2r0l2f1a user1@example",
+        "custom_script": "{\"ignition\": {\"version\": \"3.1.0\"}, \"passwd\": {\"users\": [{\"name\": \"core\", \"sshAuthorizedKeys\": [\"ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7fake user2@example\"]}]}, \"storage\": {\"files\": [{\"path\": \"/etc/motd\", \"mode\": 420, \"contents\": {\"source\": \"data:,hello\"}}]}}",
+        "host_name": "ign-vm",
+        "nic_configurations": {},
+        "regenerate_ssh_keys": "false",
+        "root_password": "******",
+        "user_name": "core2"
+    },
+    "io": {
+        "threads": "1"
+    },
+    "large_icon": {
+        "href": "/ovirt-engine/api/icons/26a72739-d21d-4143-9dd3-86a3cb987dcf",
+        "id": "26a72739-d21d-4143-9dd3-86a3cb987dcf"
+    },
+    "link": [
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/affinitylabels",
+            "rel": "affinitylabels"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/katelloerrata",
+            "rel": "katelloerrata"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/permissions",
+            "rel": "permissions"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/tags",
+            "rel": "tags"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/snapshots",
+            "rel": "snapshots"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/applications",
+            "rel": "applications"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/hostdevices",
+            "rel": "hostdevices"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/numanodes",
+            "rel": "numanodes"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/reporteddevices",
+            "rel": "reporteddevices"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/sessions",
+            "rel": "sessions"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/backups",
+            "rel": "backups"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/checkpoints",
+            "rel": "checkpoints"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/graphicsconsoles",
+            "rel": "graphicsconsoles"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/cdroms",
+            "rel": "cdroms"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/nics",
+            "rel": "nics"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/watchdogs",
+            "rel": "watchdogs"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/diskattachments",
+            "rel": "diskattachments"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/mediateddevices",
+            "rel": "mediateddevices"
+        },
+        {
+            "href": "/ovirt-engine/api/vms/2713e49d-c816-4e93-b135-8f6ec11c9fdb/statistics",
+            "rel": "statistics"
+        }
+    ],
+    "memory": "134217728",
+    "memory_policy": {
+        "ballooning": "true",
+        "guaranteed": "134217728",
+        "max": "268435456"
+    },
+    "migration": {
+        "auto_converge": "inherit",
+        "compressed": "inherit",
+        "encrypted": "inherit",
+        "parallel_migrations_policy": "inherit"
+    },
+    "migration_downtime": "-1",
+    "multi_queues_enabled": "true",
+    "name": "fx-ignition",
+    "next_run_configuration_exists": "false",
+    "origin": "ovirt",
+    "original_template": {
+        "href": "/ovirt-engine/api/templates/00000000-0000-0000-0000-000000000000",
+        "id": "00000000-0000-0000-0000-000000000000"
+    },
+    "os": {
+        "boot": {
+            "devices": {
+                "device": [
+                    "network"
+                ]
+            }
+        },
+        "type": "rhcos_x64"
+    },
+    "placement_policy": {
+        "affinity": "migratable"
+    },
+    "quota": {
+        "id": "9043becf-7f7e-42d7-9211-4117e0637546"
+    },
+    "rng_device": {
+        "source": "urandom"
+    },
+    "run_once": "false",
+    "small_icon": {
+        "href": "/ovirt-engine/api/icons/18adbe46-022b-4e77-8784-17dc33e8cc25",
+        "id": "18adbe46-022b-4e77-8784-17dc33e8cc25"
+    },
+    "soundcard_enabled": "true",
+    "sso": {
+        "methods": {
+            "method": [
+                {
+                    "id": "guest_agent"
+                }
+            ]
+        }
+    },
+    "start_paused": "false",
+    "start_time": 1798222530367,
+    "stateless": "false",
+    "status": "powering_up",
+    "stop_time": 1798222529147,
+    "storage_error_resume_behaviour": "auto_resume",
+    "template": {
+        "href": "/ovirt-engine/api/templates/00000000-0000-0000-0000-000000000000",
+        "id": "00000000-0000-0000-0000-000000000000"
+    },
+    "time_zone": {
+        "name": "Etc/GMT"
+    },
+    "tpm_enabled": "false",
+    "type": "server",
+    "usb": {
+        "enabled": "false"
+    },
+    "virtio_scsi": {
+        "enabled": "true"
+    },
+    "virtio_scsi_multi_queues_enabled": "false"
+}
