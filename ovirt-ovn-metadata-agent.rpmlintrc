@@ -15,6 +15,9 @@ addFilter(r"hardcoded-library-path in %\{_prefix\}/lib/%\{name\}")
 # The repository and the release tarball are on GitHub; the URL check runs
 # before the repository exists and the Source0 is a local tarball.
 addFilter(r"invalid-url Source0: ovirt-ovn-metadata-agent-")
+# %postun removes the state directory (sockets, haproxy configurations) on
+# package removal only.
+addFilter(r"dangerous-command-in-%postun rm")
 # Command line help: "ovirt-ovn-metadata-agent --help"; no man page.
 addFilter(r"no-manual-page-for-binary ovirt-ovn-metadata-agent")
 # Words of the description that are names.

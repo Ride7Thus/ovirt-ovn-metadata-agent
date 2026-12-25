@@ -44,7 +44,8 @@ with their defaults. Options are read when the agent starts; after a configurati
   - el9: `centos-release-ovirt45`;
   - el10: the `ovirt/ovirt-master-snapshot` COPR and `ovirt-release-master`, EPEL, CRB;
   - el8: `centos-release-ovirt45`; the CentOS 8 Stream mirrors are closed, its repositories
-    are on `vault.centos.org`.
+    are on `vault.centos.org`. Rocky Linux 8 ships `centos-release-ovirt45`, AlmaLinux 8 does
+    not; CI tests el8 on Rocky Linux 8.
 
   [automation/el-repos.sh](automation/el-repos.sh) enables them the way CI does.
 
