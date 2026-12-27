@@ -56,8 +56,10 @@ def configure_ssl(ssl_files):
 
 
 def first_mac(row):
-    """The MAC of a Port_Binding: the first token of its first mac entry
-    ("<MAC> dynamic" for VM ports, "<MAC> <IP>" for metadata ports)."""
+    """The MAC of a Port_Binding: the first token of its first mac entry.
+    VM ports have "<MAC> dynamic", "<MAC> <IP>" or, with several fixed
+    IPs, "<MAC> <IP1> <IP2> ..."; metadata ports have "<MAC> <IP>". The
+    addresses are not used: clients are found by the MAC of their IP."""
     macs = getattr(row, 'mac', None) or []
     if not macs:
         return None

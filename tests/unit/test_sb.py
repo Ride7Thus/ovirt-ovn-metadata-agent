@@ -56,13 +56,15 @@ class Tables(object):
             ),
         )
 
-    def vif(self, dp, name, mac, chassis=None, vnic='vnic-1'):
+    def vif(
+        self, dp, name, mac, chassis=None, vnic='vnic-1', addresses='dynamic'
+    ):
         return self._add(
             'Port_Binding',
             row(
                 type='',
                 logical_port=name,
-                mac=['%s dynamic' % mac],
+                mac=['%s %s' % (mac, addresses)],
                 datapath=dp,
                 chassis=[self.chassis[chassis]] if chassis else [],
                 external_ids={'ovirt_device_id': vnic},
@@ -176,6 +178,29 @@ def test_find_vif_by_mac_does_not_filter_chassis(tables):
         ('vm1', REMOTE),
         ('vm2', None),
     ]
+
+
+@pytest.mark.parametrize(
+    'addresses', ['10.0.0.5', '10.0.0.5 10.0.0.6 10.0.0.7']
+)
+def test_vif_with_static_addresses(tables, addresses):
+    # ovirt-provider-ovn 1.5.0 writes "<MAC> <IP1> <IP2> ..." for a port
+    # with several fixed IPs (docs/specs/multiple_fixed_ips.md there).
+    dp = tables.datapath(NETWORK_ID)
+    tables.metadata_port(dp, NETWORK_ID)
+    tables.vif(
+        dp, 'vm1', '56:6F:00:00:00:01', chassis=LOCAL, addresses=addresses
+    )
+    mon = monitor(tables)
+    found = mon.find_vif_by_mac(NETWORK_ID, '56:6f:00:00:00:01')
+    assert [(p.logical_port, p.mac) for p in found] == [
+        ('vm1', '56:6f:00:00:00:01')
+    ]
+    assert mon.local_vif_macs(LOCAL) == {'56:6f:00:00:00:01'}
+    assert [
+        (net, p.logical_port)
+        for net, p in mon.find_vifs_by_macs(['56:6f:00:00:00:01'])
+    ] == [(NETWORK_ID, 'vm1')]
 
 
 def test_not_connected_raises():
