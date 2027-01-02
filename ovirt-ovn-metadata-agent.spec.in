@@ -119,6 +119,10 @@ fi
 %ghost %dir %attr(0750, root, %{user}) %{statedir}
 
 %changelog
+* Sat Jan 02 2027 Ride7Thus <dred924@gmail.com> - 0.3.0-1
+- Service proxy: [SERVICE_PROXY] sni-targets selects the target by the
+  server name of the TLS ClientHello
+
 * Sat Jan 02 2027 Ride7Thus <dred924@gmail.com> - 0.2.0-1
 - Service proxy: TCP connections of VMs to the ovnsvc-<network id> port of
   their network go to [SERVICE_PROXY] target of the host; off by default

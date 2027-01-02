@@ -58,7 +58,7 @@ RPMs for el8, el9 and el10 are attached to the
 [GitHub releases](https://github.com/Ride7Thus/ovirt-ovn-metadata-agent/releases):
 
 ```bash
-dnf install https://github.com/Ride7Thus/ovirt-ovn-metadata-agent/releases/download/v0.2.0/ovirt-ovn-metadata-agent-0.2.0-1.el9.noarch.rpm
+dnf install https://github.com/Ride7Thus/ovirt-ovn-metadata-agent/releases/download/v0.3.0/ovirt-ovn-metadata-agent-0.3.0-1.el9.noarch.rpm
 ```
 
 | Path | What |
