@@ -35,17 +35,33 @@ PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_HAPROXY_TEMPLATE = os.path.join(
     PACKAGE_DIR, 'templates', 'haproxy.cfg.j2'
 )
+SERVICE_PROXY_TEMPLATE = os.path.join(
+    PACKAGE_DIR, 'templates', 'service-proxy.cfg.j2'
+)
 
 # Host side of a metadata network.
 NETNS_PREFIX = 'ovnmeta-'
 VETH_PREFIX = 'ovm'
 VETH_ID_LENGTH = 10
-VETH_RE = r'^ovm[0-9a-f]{10}[01]$'
 METADATA_IP = '169.254.169.254'
 METADATA_ADDRESS = METADATA_IP + '/32'
 METADATA_PORT = 80
 # Wait for the MAC of a client without a neighbor entry; the request waits.
 ARP_PROBE_TIMEOUT = 1.0
+
+# Host side of the service proxy of a network.
+SERVICE_NETNS_PREFIX = 'ovnsvc-'
+SERVICE_VETH_PREFIX = 'ovp'
+# <prefix><network id>.conf and .pid in the state directory.
+SERVICE_FILE_PREFIX = 'ovnsvc-'
+# Holds the number of the listening socket haproxy inherits.
+SERVICE_FD_ENV = 'SERVICE_FD'
+SERVICE_LISTEN_BACKLOG = 128
+# The first haproxy known to have srvtcpka-idle, -intvl and -cnt (el8 has
+# 1.8, el9 2.4 or newer).
+HAPROXY_TCPKA_VERSION = (2, 4)
+# status: wait for a connection to the target.
+SERVICE_TARGET_TIMEOUT = 3.0
 
 # Local OVS database.
 OVS_SCHEMA = 'Open_vSwitch'
@@ -60,11 +76,14 @@ DEFAULT_INTEGRATION_BRIDGE = 'br-int'
 SB_SCHEMA = 'OVN_Southbound'
 SB_TABLES = ('Chassis', 'Port_Binding', 'Datapath_Binding')
 METADATA_PORT_PREFIX = 'ovnmeta-'
+SERVICE_PORT_PREFIX = 'ovnsvc-'
 PORT_TYPE_LOCALPORT = 'localport'
 PORT_TYPE_VIF = ''
 DP_EXT_ID_LOGICAL_SWITCH = 'logical-switch'
 EXT_ID_NETWORK_ID = 'ovirt_network_id'
 EXT_ID_METADATA_CIDRS = 'ovirt_metadata_cidrs'
+EXT_ID_SERVICE_CIDRS = 'ovirt_service_proxy_cidrs'
+EXT_ID_SERVICE_PORT = 'ovirt_service_proxy_port'
 EXT_ID_MTU = 'ovirt_mtu'
 EXT_ID_DEVICE_ID = 'ovirt_device_id'
 

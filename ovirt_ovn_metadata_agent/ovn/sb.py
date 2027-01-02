@@ -14,6 +14,7 @@ python-ovs passes them.
 
 import collections
 import logging
+import re
 import threading
 
 import ovs.stream
@@ -30,6 +31,10 @@ LOG = logging.getLogger(__name__)
 
 MetadataPort = collections.namedtuple(
     'MetadataPort', 'network_id logical_port mac cidrs mtu datapath'
+)
+# The service proxy port of a network; tcp_port: what it listens on.
+ServicePort = collections.namedtuple(
+    'ServicePort', MetadataPort._fields + ('tcp_port',)
 )
 VifPort = collections.namedtuple(
     'VifPort', 'logical_port mac chassis vnic_id datapath port_security'
@@ -88,9 +93,9 @@ def _rows(tables, name):
     return list(tables[name].rows.values())
 
 
-def _is_metadata_port(row):
+def _is_localport(row, prefix):
     return row.type == c.PORT_TYPE_LOCALPORT and row.logical_port.startswith(
-        c.METADATA_PORT_PREFIX
+        prefix
     )
 
 
@@ -99,9 +104,9 @@ def _is_vif(row):
 
 
 class _Snapshot(object):
-    """Network ids of the datapaths and the metadata ports, computed from
-    the IDL tables. Pure functions of the rows, so tests use plain
-    objects."""
+    """Network ids of the datapaths, the metadata ports and the service
+    proxy ports, computed from the IDL tables. Pure functions of the rows,
+    so tests use plain objects."""
 
     def __init__(self, tables, warned):
         self.tables = tables
@@ -112,15 +117,45 @@ class _Snapshot(object):
             if utils.is_network_id(network_id):
                 self.network_of[dp.uuid] = network_id
         self.metadata = {}
+        self.service = {}
         for row in self.port_bindings:
-            if not _is_metadata_port(row):
+            if _is_localport(row, c.METADATA_PORT_PREFIX):
+                ports = self.metadata
+                port = self._localport(
+                    row, warned, 'Metadata port', c.EXT_ID_METADATA_CIDRS
+                )
+            elif _is_localport(row, c.SERVICE_PORT_PREFIX):
+                ports = self.service
+                port = self._service_port(row, warned)
+            else:
                 continue
-            port = self._metadata_port(row, warned)
             if port is not None:
-                self.metadata[port.network_id] = port
+                ports[port.network_id] = port
                 self.network_of.setdefault(row.datapath.uuid, port.network_id)
 
-    def _metadata_port(self, row, warned):
+    def _service_port(self, row, warned):
+        value = row.external_ids.get(c.EXT_ID_SERVICE_PORT, '')
+        # The value goes into the haproxy config: digits only.
+        tcp_port = int(value) if re.match(r'^[0-9]{1,5}\Z', value) else 0
+        if not 1 <= tcp_port <= 65535:
+            _warn_once(
+                warned,
+                row.logical_port,
+                'Service proxy port %s has no valid '
+                + c.EXT_ID_SERVICE_PORT
+                + ', skipped',
+            )
+            return None
+        port = self._localport(
+            row, warned, 'Service proxy port', c.EXT_ID_SERVICE_CIDRS
+        )
+        if port is None:
+            return None
+        return ServicePort(*port, tcp_port=tcp_port)
+
+    def _localport(self, row, warned, label, cidrs_key):
+        """The MetadataPort of row; None, with a warning starting with
+        label, if something is missing."""
         datapath = row.datapath
         network_id = self.network_of.get(datapath.uuid)
         if network_id is None:
@@ -129,18 +164,16 @@ class _Snapshot(object):
             _warn_once(
                 warned,
                 row.logical_port,
-                'Metadata port %s: no network id on its datapath',
+                label + ' %s: no network id on its datapath',
             )
             return None
         mac = first_mac(row)
-        cidrs = row.external_ids.get(c.EXT_ID_METADATA_CIDRS, '').split()
+        cidrs = row.external_ids.get(cidrs_key, '').split()
         if not mac or not cidrs:
             _warn_once(
                 warned,
                 row.logical_port,
-                'Metadata port %s has no MAC or '
-                + c.EXT_ID_METADATA_CIDRS
-                + ', skipped',
+                label + ' %s has no MAC or ' + cidrs_key + ', skipped',
             )
             return None
         warned.discard(row.logical_port)
@@ -325,6 +358,12 @@ class SouthboundMonitor(object):
         external_ids:ovirt_network_id. Ports without MAC or cidrs are
         skipped (logged once)."""
         return self._snapshot(lambda snap: dict(snap.metadata))
+
+    def service_ports(self):
+        """{network_id: ServicePort} for Port_Binding type=localport,
+        logical_port startswith 'ovnsvc-'; like metadata_ports(), and
+        ports without a valid TCP port are skipped too."""
+        return self._snapshot(lambda snap: dict(snap.service))
 
     def local_vif_networks(self, chassis_name):
         """set(network_id) of datapaths having Port_Binding type='' bound

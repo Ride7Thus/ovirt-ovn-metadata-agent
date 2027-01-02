@@ -22,6 +22,8 @@ with their defaults. Options are read when the agent starts; after a configurati
 - **Data.** The VM's data comes from the engine REST API (read-only service account). What the
   REST API does not expose (the root password, Run Once parameters) comes from the VM's
   payload ISO, which the vdsm hook hands over to the agent.
+- **The service proxy** (off by default) passes TCP connections from the VMs of a network to one
+  address of the management network: [Service proxy](#service-proxy).
 - **The vdsm hook** (`before_vm_start`) asks the agent whether the VM has a NIC in a network
   with the metadata service. If so, it marks the VM as `OpenStack Compute` in its SMBIOS data,
   so that cloud-init picks the OpenStack datasource, and removes the payload ISO from the VM
@@ -119,7 +121,8 @@ In a VM started on this host in an OVN network with metadata:
 ### Upgrade
 
 `dnf upgrade`, or `dnf install` the RPM of a new release. The package restarts the agent if it
-was running; haproxy and the network namespaces are not restarted. While the agent restarts
+was running; haproxy and the network namespaces are not restarted, so connections through the
+service proxy stay open. While the agent restarts
 (a few seconds) haproxy may answer a VM with 503; cloud-init then retries. Your files in
 `/etc` are kept; if you changed the main configuration and the package brings a different one,
 the new one is saved next to it as `.rpmnew`.
@@ -127,7 +130,8 @@ the new one is saved next to it as `.rpmnew`.
 ### Removal
 
 `dnf remove ovirt-ovn-metadata-agent` stops the agent and removes everything it created on the
-host: haproxy, the `ovnmeta-*` network namespaces, the `ovm*` OVS ports, the state directory.
+host: haproxy, the `ovnmeta-*` and `ovnsvc-*` network namespaces, the `ovm*` and `ovp*` OVS
+ports, the state directory.
 The administrator's files in `/etc/ovirt-ovn-metadata-agent` (`conf.d/`, `engine.secret`,
 drop-ins) and the user and group `ovirt-ovn-metadata` stay.
 
@@ -156,7 +160,8 @@ drop-ins) and the user and group `ovirt-ovn-metadata` stay.
 | A network is not served | `ovirt-ovn-metadata-agent status`; with `provision-mode=local-vms` a network is served only while this host has a VM of it |
 | A VM gets 403 or 404 | the agent's journal (lines `network=... ip=... mac=...`); the VM must be found by its MAC in the host's data center |
 | A VM used ConfigDrive | the vdsm log (`50_ovirt_ovn_metadata: rc=...`); `id vdsm`: is it in the group `ovirt-ovn-metadata`, was `vdsmd` restarted since |
-| haproxy log | `journalctl -t haproxy-ovn-metadata-<network id>` |
+| haproxy log | `journalctl -t haproxy-ovn-metadata-<network id>`, for the service proxy `journalctl -t haproxy-ovn-service-<network id>` |
+| VMs can not connect through the service proxy | `ovirt-ovn-metadata-agent status`: is the target `reachable` from this host, is the network listed and its haproxy alive |
 | Namespaces and haproxy left after a crash | `systemctl stop ovirt-ovn-metadata-agent; ovirt-ovn-metadata-agent cleanup` |
 
 Releases and versioning: [Maintainers.md](Maintainers.md).
@@ -410,6 +415,56 @@ curl -s -H "X-aws-ec2-metadata-token: $TOKEN" \
 cloud-init requests tokens only on AWS and Alibaba, so its Ec2 datasource does not work with
 `required`: `required` is for VMs where AWS SDKs or the CLI read EC2 metadata. The OpenStack
 paths do not need a token. Tokens are valid until the agent restarts.
+
+## Service proxy
+
+VMs of an OVN network often have no way to the management network, and should not have one. The
+service proxy gives them a single TCP service there, such as the API of oVirt Kubernetes
+Service, whatever their security groups and routers allow:
+
+```
+VM -> service proxy IP:port in the VM's network -> haproxy on the VM's host -> target
+```
+
+It needs a version of `ovirt-provider-ovn` with the network flag `ovn_service_proxy_enabled`:
+the provider then creates the port `ovnsvc-<network id>` with the address and the TCP port
+(`ovn_service_proxy_ip`, `ovn_service_proxy_port` of the network). The network needs no metadata
+for that; each of the two works with or without the other.
+
+Set the target on every host that may run such VMs and restart the agent:
+
+```ini
+# /etc/ovirt-ovn-metadata-agent/conf.d/20-service-proxy.conf
+[SERVICE_PROXY]
+target=192.0.2.10:9443
+```
+
+For each network with the port that has VMs on this host, the agent creates a namespace
+`ovnsvc-<network id>` with the port's address and starts a haproxy that passes the connections on
+unchanged (TLS is between the VM and the target).
+
+- **The target comes from the host's configuration only**, never from OVN, and is an IP address:
+  haproxy would resolve a name once, at its start. VMs reach that address and port and nothing
+  else of the management network. Every VM of the network can connect, so the target must
+  authenticate its clients. It sees the host's address as the client's.
+- **Long connections.** There is no idle timeout short of 24 days; dead peers are found by TCP
+  keepalive in about a minute. On el8 (haproxy 1.8) that is so towards the VMs only; a target that
+  vanished without closing its connections is noticed after `net.ipv4.tcp_keepalive_time` of the
+  host (two hours by default), so clients should have a heartbeat of their own.
+- **What breaks connections:** the migration of the VM to another host, a new TCP port of the
+  network, a change of `[SERVICE_PROXY]` followed by a restart of the agent, a restart of the host.
+  Restarts and upgrades of the agent do not. Clients have to reconnect.
+- **Limits** keep one VM from taking the whole proxy: `max-connections-per-source` (64) per client
+  address, `max-connections` (1024) per network.
+
+`ovirt-ovn-metadata-agent status` shows the target, whether this host can connect to it now, and the
+networks:
+
+```
+service proxy: target 192.0.2.10:9443 reachable
+NETWORK                               NETNS  HAPROXY   ALIVE  NOTE
+6f1b3c2a-9d4e-4f5a-8b7c-1234567890ab  yes    12345     yes    port 9443 to 192.0.2.10:9443
+```
 
 ## Development
 

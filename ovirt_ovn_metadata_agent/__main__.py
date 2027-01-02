@@ -2,9 +2,10 @@
 
 run      the service; SIGTERM stops it but leaves haproxy processes and
          namespaces in place, so a restart does not interrupt metadata.
-cleanup  stop every haproxy, remove every ovnmeta-* netns and ovm* port.
-status   networks, their netns and haproxy, and the SB link as last seen by
-         the running agent.
+cleanup  stop every haproxy, remove every ovnmeta-* and ovnsvc-* netns and
+         ovm* and ovp* port.
+status   networks, their netns and haproxy, the service proxies and their
+         target, and the SB link as last seen by the running agent.
 """
 
 import argparse
@@ -12,6 +13,7 @@ import json
 import logging
 import os
 import signal
+import socket
 import sys
 import threading
 import time
@@ -27,6 +29,7 @@ from .engine import client as engine_client
 from .engine import locator as locator_mod
 from .haproxy import keys
 from .haproxy import manager as haproxy_mod
+from .haproxy import service as service_mod
 from .metadata import api
 from .metadata import identity
 from .metadata import server as server_mod
@@ -97,6 +100,11 @@ def cmd_run(cfg):
         remote,
         cfg.default.provision_mode,
     )
+    if cfg.service_proxy.target is not None:
+        LOG.info(
+            'Service proxy target: %s',
+            service_mod.format_target(cfg.service_proxy.target),
+        )
 
     keystore = keys.KeyStore()
     haproxy = haproxy_mod.HaproxyManager(cfg, keystore)
@@ -108,13 +116,21 @@ def cmd_run(cfg):
         retry_max=cfg.ovn.sb_retry_max,
     )
     reconciler = reconciler_mod.Reconciler(
-        cfg, monitor, local_ovs, haproxy, chassis_name, bridge
+        cfg,
+        monitor,
+        local_ovs,
+        haproxy,
+        chassis_name,
+        bridge,
+        service_mod.ServiceProxyManager(cfg),
     )
     monitor.on_change = reconciler.trigger
 
-    adopted = reconciler.adopt_all()
-    if adopted:
-        LOG.info('Adopted haproxy of %d network(s)', len(adopted))
+    for label, adopted in reconciler.adopt_all().items():
+        if adopted:
+            LOG.info(
+                'Adopted haproxy of %d network(s), %s', len(adopted), label
+            )
 
     client = engine_client.EngineClient(
         cfg.engine.url,
@@ -203,24 +219,32 @@ def cmd_run(cfg):
     return 0
 
 
+def _kinds(cfg):
+    """(namespaces, haproxy processes) of metadata and the service proxy."""
+    return (
+        (netns.METADATA, haproxy_mod.HaproxyManager(cfg, keys.KeyStore())),
+        (netns.SERVICE, service_mod.ServiceProxyManager(cfg)),
+    )
+
+
 def cmd_cleanup(cfg):
     local_ovs = _local_ovs(cfg)
     bridge = cfg.ovn.integration_bridge or local_ovs.integration_bridge()
-    haproxy = haproxy_mod.HaproxyManager(cfg, keys.KeyStore())
     failed = False
-    networks = set(haproxy.running_networks()) | set(
-        netns.network_namespaces()
-    )
-    for network_id in sorted(networks):
-        try:
-            haproxy.stop(network_id)
-            netns.remove(network_id, local_ovs)
-            print('removed %s' % network_id)
-        except Exception as e:  # pylint: disable=broad-except
-            failed = True
-            print('failed to remove %s: %s' % (network_id, e), file=sys.stderr)
-    for name in local_ovs.list_ports(bridge, netns.VETH_PREFIX):
-        if netns.VETH_RE.match(name):
+    for namespaces, haproxy in _kinds(cfg):
+        networks = set(haproxy.running_networks()) | set(
+            namespaces.network_namespaces()
+        )
+        for network_id in sorted(networks):
+            name = namespaces.ns_name(network_id)
+            try:
+                haproxy.stop(network_id)
+                namespaces.remove(network_id, local_ovs)
+                print('removed %s' % name)
+            except Exception as e:  # pylint: disable=broad-except
+                failed = True
+                print('failed to remove %s: %s' % (name, e), file=sys.stderr)
+        for name in namespaces.ovs_ports(local_ovs, bridge):
             local_ovs.del_port(name)
             print('removed OVS port %s' % name)
     return 1 if failed else 0
@@ -234,33 +258,28 @@ def _read_status(state_dir):
         return None
 
 
-def cmd_status(cfg):
-    haproxy = haproxy_mod.HaproxyManager(cfg, keys.KeyStore())
-    namespaces = set(netns.network_namespaces())
-    status = _read_status(cfg.default.state_dir) or {}
+def _target_state(target):
+    """Whether this host can connect to the service proxy target now."""
+    try:
+        socket.create_connection(
+            target, timeout=constants.SERVICE_TARGET_TIMEOUT
+        ).close()
+    except OSError as e:
+        return 'NOT reachable (%s)' % e
+    return 'reachable'
+
+
+def _print_networks(namespaces, haproxy, status, networks, notes_of=None):
+    """status: desired and pending_teardown of one kind, {} if unknown;
+    notes_of(network_id): more notes."""
     desired = set(status.get('desired') or [])
     pending = status.get('pending_teardown') or {}
-    networks = sorted(namespaces | set(haproxy.running_networks()) | desired)
-
-    if status:
-        age = time.time() - status.get('time', 0)
-        print(
-            'agent: chassis %s, SB %s, last pass %.0f s ago'
-            % (
-                status.get('chassis'),
-                'connected' if status.get('sb_connected') else 'NOT connected',
-                age,
-            )
-        )
-    else:
-        print('agent: no status file (agent not running?)')
-    print()
     row = '%-36s  %-5s  %-8s  %-5s  %s'
     print(row % ('NETWORK', 'NETNS', 'HAPROXY', 'ALIVE', 'NOTE'))
     for network_id in networks:
         pid = haproxy.pid(network_id)
         pid_file = haproxy.pid_from_file(network_id)
-        notes = []
+        notes = notes_of(network_id) if notes_of is not None else []
         if network_id not in desired and status:
             notes.append('not needed')
         if network_id in pending:
@@ -275,6 +294,64 @@ def cmd_status(cfg):
                 ', '.join(notes),
             )
         )
+
+
+def _networks(namespaces, haproxy, status):
+    """(network ids with a netns, all networks of one kind)."""
+    existing = set(namespaces.network_namespaces())
+    every = existing | set(haproxy.running_networks())
+    return existing, sorted(every | set(status.get('desired') or []))
+
+
+def _print_service_proxy(target, namespaces, haproxy, status):
+    """Nothing on a host without a target and without service proxies."""
+    existing, networks = _networks(namespaces, haproxy, status)
+    if target is None and not networks:
+        return
+    print()
+    if target is None:
+        print('service proxy: off, [SERVICE_PROXY] target is not set')
+    else:
+        print(
+            'service proxy: target %s %s'
+            % (service_mod.format_target(target), _target_state(target))
+        )
+
+    def notes_of(network_id):
+        settings = haproxy.settings(network_id)
+        if not settings:
+            return []
+        return [
+            'port %s to %s'
+            % (settings.get('tcp-port'), settings.get('target'))
+        ]
+
+    _print_networks(existing, haproxy, status, networks, notes_of)
+
+
+def cmd_status(cfg):
+    metadata, service = _kinds(cfg)
+    status = _read_status(cfg.default.state_dir) or {}
+    if status:
+        age = time.time() - status.get('time', 0)
+        print(
+            'agent: chassis %s, SB %s, last pass %.0f s ago'
+            % (
+                status.get('chassis'),
+                'connected' if status.get('sb_connected') else 'NOT connected',
+                age,
+            )
+        )
+    else:
+        print('agent: no status file (agent not running?)')
+    print()
+    existing, networks = _networks(*metadata, status=status)
+    _print_networks(existing, metadata[1], status, networks)
+    _print_service_proxy(
+        cfg.service_proxy.target,
+        *service,
+        status=status.get('service_proxy') or {}
+    )
     return 0
 
 

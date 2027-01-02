@@ -56,6 +56,27 @@ class Tables(object):
             ),
         )
 
+    def service_port(self, dp, network_id, **ids):
+        external_ids = {
+            'ovirt_device_owner': 'ovirt:service-proxy',
+            'ovirt_network_id': network_id,
+            'ovirt_service_proxy_cidrs': '10.0.0.3/24',
+            'ovirt_service_proxy_port': '9443',
+            'ovirt_mtu': '1442',
+        }
+        external_ids.update(ids)
+        return self._add(
+            'Port_Binding',
+            row(
+                type='localport',
+                logical_port='ovnsvc-' + network_id,
+                mac=['02:AA:BB:CC:DD:EF 10.0.0.3'],
+                datapath=dp,
+                chassis=[],
+                external_ids=external_ids,
+            ),
+        )
+
     def vif(
         self, dp, name, mac, chassis=None, vnic='vnic-1', addresses='dynamic'
     ):
@@ -124,6 +145,50 @@ def test_metadata_port_without_mac_or_cidrs_skipped(tables, caplog):
     mon.metadata_ports()
     warnings = [r for r in caplog.records if 'skipped' in r.getMessage()]
     assert len(warnings) == 2
+
+
+def test_service_ports(tables):
+    dp = tables.datapath(NETWORK_ID)
+    tables.service_port(dp, NETWORK_ID)
+    mon = monitor(tables)
+    assert mon.service_ports() == {
+        NETWORK_ID: sb.ServicePort(
+            network_id=NETWORK_ID,
+            logical_port='ovnsvc-' + NETWORK_ID,
+            mac='02:aa:bb:cc:dd:ef',
+            cidrs=('10.0.0.3/24',),
+            mtu=1442,
+            datapath=str(dp.uuid),
+            tcp_port=9443,
+        )
+    }
+    assert mon.metadata_ports() == {}
+
+
+def test_service_port_does_not_make_a_metadata_network(tables):
+    # The vdsm hook changes VMs of metadata networks only.
+    dp = tables.datapath(NETWORK_ID)
+    tables.service_port(dp, NETWORK_ID)
+    mac = '56:6f:00:00:00:01'
+    tables.vif(dp, 'vm1', mac, chassis=LOCAL)
+    mon = monitor(tables)
+    assert mon.find_vifs_by_macs([mac]) == []
+    tables.metadata_port(dp, NETWORK_ID)
+    assert len(mon.find_vifs_by_macs([mac])) == 1
+    assert list(mon.metadata_ports()) == list(mon.service_ports())
+
+
+@pytest.mark.parametrize(
+    'value', ['', '0', '65536', '-1', 'x', '9443 ssl', '9443\n', '\u0669']
+)
+def test_service_port_without_valid_tcp_port_skipped(tables, caplog, value):
+    dp = tables.datapath(NETWORK_ID)
+    tables.service_port(dp, NETWORK_ID, ovirt_service_proxy_port=value)
+    mon = monitor(tables)
+    assert mon.service_ports() == {}
+    mon.service_ports()
+    warnings = [r for r in caplog.records if 'skipped' in r.getMessage()]
+    assert len(warnings) == 1
 
 
 def test_other_localports_ignored(tables):

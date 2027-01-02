@@ -43,6 +43,21 @@ kernel datapath does not need this.
 12. The VM port is deleted → after `teardown-grace` the namespace, haproxy and the OVS port are
     removed.
 
+`test_service_proxy.py`, a network with a service proxy port and an echo server as the target:
+
+1. Without a metadata port only `ovnsvc-<id>`, `ovp…0` and the proxy's haproxy appear.
+2. Data passes unchanged; other ports of the service proxy IP and the target's own address are not
+   reachable from the "VM", even with a default route to the service proxy.
+3. Connections above `max-connections-per-source` are closed, the others go on.
+4. An idle connection survives an agent restart. It is left alone for `SERVICE_IDLE_WAIT` seconds
+   (10); `SERVICE_IDLE_WAIT=3900 tests/functional/run.sh -k idle` checks more than an hour.
+5. Keepalive drops the connection of a "VM" that vanished and keeps that of an idle one.
+6. `kill -9` of haproxy → the agent restarts it.
+7. A metadata port added and removed beside it does not touch open connections.
+8. A new `ovirt_service_proxy_port` → the new port works, the old one is closed.
+9. `status` shows the target and the network; `cleanup` and the deletion of the network remove
+   everything.
+
 The image installs the agent's dependencies with pip: pyroute2 0.9, pycdlib, ovirtsdk4. The
 netlink code with pyroute2 0.6 of el8 is tested separately, in a privileged container from
 `tests/el8/Containerfile`.
@@ -57,5 +72,7 @@ sudo OVN_FUNCTIONAL=1 OVN_CHASSIS=$(ovs-vsctl get Open_vSwitch . external_ids:sy
     python3 -m pytest -v tests/functional
 ```
 
-The test creates and deletes the logical switch `func-meta-net`, the namespace `func-vm1` and
-the OVS port `func-vm1-h`.
+The tests create and delete the logical switches `func-meta-net` and `func-svc-net`, the
+namespaces `func-vm1` and `func-vm2`, the OVS ports `func-vm1-h` and `func-vm2-h`, and the address
+`192.0.2.10` on `lo`. They run an agent of their own, whose `cleanup` removes the namespaces and
+ports of any other agent on the host: stop it first and do not use a host with working VMs.
