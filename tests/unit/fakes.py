@@ -5,6 +5,7 @@ import os
 
 from ovirt_ovn_metadata_agent import config
 from ovirt_ovn_metadata_agent.network import netlink
+from ovirt_ovn_metadata_agent.ovn import sb
 
 NETWORK_ID = '6f1b3c2a-9d4e-4f5a-8b7c-1234567890ab'
 NETWORK_ID2 = '0a1b2c3d-4e5f-4a6b-8c9d-0e1f2a3b4c5d'
@@ -42,6 +43,43 @@ def make_config(tmpdir=None, **overrides):
     return cfg
 
 
+def metadata_port(network_id):
+    return sb.MetadataPort(
+        network_id=network_id,
+        logical_port='ovnmeta-' + network_id,
+        mac=MAC,
+        cidrs=('10.0.0.2/24',),
+        mtu=1442,
+        datapath='dp-' + network_id,
+    )
+
+
+def service_port(network_id, tcp_port=9443):
+    return sb.ServicePort(
+        network_id=network_id,
+        logical_port='ovnsvc-' + network_id,
+        mac='02:00:00:00:00:03',
+        cidrs=('10.0.0.3/24',),
+        mtu=1442,
+        datapath='dp-' + network_id,
+        tcp_port=tcp_port,
+    )
+
+
+class FakeSocket(object):
+    """The listening socket FakeNetlink.listen() returns."""
+
+    def __init__(self, fd):
+        self.fd = fd
+        self.closed = False
+
+    def fileno(self):
+        return self.fd
+
+    def close(self):
+        self.closed = True
+
+
 class FakeNetlink(object):
     """netlink.Netlink keeping host state in dicts.
 
@@ -64,6 +102,7 @@ class FakeNetlink(object):
         self.solicited = []
         self.spawned = []
         self.spawn_result = (0, '')
+        self.sockets = []
         self.calls = []
         self._index = 1
 
@@ -165,6 +204,12 @@ class FakeNetlink(object):
     def solicit(self, ip, ns=None):
         self.calls.append(('solicit', ip, ns))
         self.solicited.append((ns, ip))
+
+    def listen(self, ns, port, backlog, keepalive):
+        self.calls.append(('listen', ns, port, keepalive))
+        self._ns(ns)
+        self.sockets.append(FakeSocket(40 + len(self.sockets)))
+        return self.sockets[-1]
 
     def spawn(self, ns, argv, timeout):
         self.calls.append(('spawn', ns, tuple(argv)))

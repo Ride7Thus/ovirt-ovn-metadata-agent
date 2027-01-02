@@ -14,6 +14,7 @@ exec $cmd run --rm --privileged \
     -e OVN_FUNCTIONAL=1 \
     -e PYTHONDONTWRITEBYTECODE=1 \
     -e OVN_NEIGH_WAIT="${OVN_NEIGH_WAIT:-60}" \
+    -e SERVICE_IDLE_WAIT="${SERVICE_IDLE_WAIT:-10}" \
     -v "$root":/src:ro -w /src \
     "$image" /usr/local/bin/start-ovn.sh \
     python3 -m pytest -v -s -p no:cacheprovider tests/functional "$@"

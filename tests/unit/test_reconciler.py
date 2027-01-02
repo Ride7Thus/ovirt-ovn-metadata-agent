@@ -1,3 +1,4 @@
+import json
 from unittest import mock
 
 import pytest
@@ -7,35 +8,30 @@ from ovirt_ovn_metadata_agent.network import netns as netns_mod
 from ovirt_ovn_metadata_agent.network import reconciler
 from ovirt_ovn_metadata_agent.ovn import sb as sb_mod
 
-from .fakes import MAC
 from .fakes import NETWORK_ID
 from .fakes import NETWORK_ID2
 from .fakes import make_config
+from .fakes import metadata_port
+from .fakes import service_port
 
 CHASSIS = 'host-1'
-
-
-def port(network_id):
-    return sb_mod.MetadataPort(
-        network_id=network_id,
-        logical_port='ovnmeta-' + network_id,
-        mac=MAC,
-        cidrs=('10.0.0.2/24',),
-        mtu=1442,
-        datapath='dp-' + network_id,
-    )
 
 
 class FakeSb(object):
     def __init__(self):
         self.ports = {}
+        self.services = {}
         self.local = set()
         self.ready = True
 
     def add(self, network_id, local=True):
-        self.ports[network_id] = port(network_id)
+        self.ports[network_id] = metadata_port(network_id)
         if local:
             self.local.add(network_id)
+
+    def add_service(self, network_id, tcp_port=9443):
+        self.services[network_id] = service_port(network_id, tcp_port)
+        self.local.add(network_id)
 
     def drop_local(self, network_id):
         self.local.discard(network_id)
@@ -44,6 +40,11 @@ class FakeSb(object):
         if not self.ready:
             raise sb_mod.NotReady('test')
         return dict(self.ports)
+
+    def service_ports(self):
+        if not self.ready:
+            raise sb_mod.NotReady('test')
+        return dict(self.services)
 
     def local_vif_networks(self, chassis_name):
         assert chassis_name == CHASSIS
@@ -56,9 +57,9 @@ class FakeSb(object):
 
 
 class FakeNetns(object):
-    veth_names = staticmethod(netns_mod.veth_names)
-
-    def __init__(self):
+    def __init__(self, real):
+        self.veth_names = real.veth_names
+        self.ovs_ports = real.ovs_ports
         self.namespaces = set()
         self.ensure_calls = []
         self.remove_calls = []
@@ -94,7 +95,11 @@ class FakeHaproxy(object):
     def running_networks(self):
         return sorted(self.running)
 
-    def start(self, network_id):
+    def is_current(self, port):
+        return self.keystore.has(port.network_id)
+
+    def start(self, port):
+        network_id = port.network_id
         self.started.append(network_id)
         self.running.add(network_id)
         self.keystore.set(network_id, 'key')
@@ -109,6 +114,21 @@ class FakeHaproxy(object):
             self.keystore.set(network_id, 'key')
             return True
         return False
+
+
+class FakeServiceProxy(FakeHaproxy):
+    """Current while it runs with the TCP port of the port."""
+
+    def __init__(self):
+        super().__init__()
+        self.tcp_ports = {}
+
+    def is_current(self, port):
+        return self.tcp_ports.get(port.network_id) == port.tcp_port
+
+    def start(self, port):
+        super().start(port)
+        self.tcp_ports[port.network_id] = port.tcp_port
 
 
 class Clock(object):
@@ -127,22 +147,30 @@ def env(tmpdir):
     e = Env()
     e.cfg = make_config(tmpdir)
     e.sb = FakeSb()
-    e.netns = FakeNetns()
+    e.netns = FakeNetns(netns_mod.METADATA)
+    e.service_netns = FakeNetns(netns_mod.SERVICE)
     e.haproxy = FakeHaproxy()
+    e.service = FakeServiceProxy()
     e.ovs = mock.Mock()
     e.ovs.list_ports.return_value = []
     e.clock = Clock()
-    e.rec = reconciler.Reconciler(
+    e.rec = make_reconciler(e)
+    return e
+
+
+def make_reconciler(e):
+    return reconciler.Reconciler(
         e.cfg,
         e.sb,
         e.ovs,
         e.haproxy,
         CHASSIS,
         'br-int',
+        e.service,
         netns=e.netns,
+        service_netns=e.service_netns,
         clock=e.clock,
     )
-    return e
 
 
 def test_new_network_is_provisioned(env):
@@ -161,16 +189,7 @@ def test_network_without_local_vms_is_not_provisioned(env):
 
 def test_provision_mode_all(env):
     env.cfg.default.provision_mode = 'all'
-    rec = reconciler.Reconciler(
-        env.cfg,
-        env.sb,
-        env.ovs,
-        env.haproxy,
-        CHASSIS,
-        'br-int',
-        netns=env.netns,
-        clock=env.clock,
-    )
+    rec = make_reconciler(env)
     env.sb.add(NETWORK_ID, local=False)
     rec.sync_once()
     assert env.haproxy.started == [NETWORK_ID]
@@ -222,7 +241,8 @@ def test_startup_adopts_running_haproxy(env):
     env.haproxy.adoptable.add(NETWORK_ID)
     env.netns.namespaces.add(NETWORK_ID)
     env.sb.add(NETWORK_ID)
-    assert env.rec.adopt_all() == [NETWORK_ID]
+    adopted = {'metadata': [NETWORK_ID], 'service proxy': []}
+    assert env.rec.adopt_all() == adopted
     env.rec.sync_once()
     assert env.haproxy.started == []
     assert env.haproxy.stopped == []
@@ -323,9 +343,13 @@ def test_backoff_resets_after_stable_run(env):
 
 def test_orphan_ovs_ports_removed(env):
     env.sb.add(NETWORK_ID)
-    own = netns_mod.veth_names(NETWORK_ID)[0]
-    orphan = netns_mod.veth_names(NETWORK_ID2)[0]
-    env.ovs.list_ports.return_value = [own, orphan, 'ovmfoo']
+    own = netns_mod.METADATA.veth_names(NETWORK_ID)[0]
+    orphan = netns_mod.METADATA.veth_names(NETWORK_ID2)[0]
+    env.ovs.list_ports.side_effect = lambda bridge, prefix: [
+        name
+        for name in (own, orphan, 'ovmfoo', 'ovpfoo')
+        if name.startswith(prefix)
+    ]
     env.rec.sync_once()
     env.ovs.del_port.assert_called_once_with(orphan)
 
@@ -353,3 +377,111 @@ def test_next_wait_follows_grace_deadline(env):
     env.rec.sync_once()
     env.clock.now += 20
     assert env.rec._next_wait() == pytest.approx(40)  # noqa
+
+
+@pytest.fixture
+def svc(env):
+    """env with the service proxy turned on."""
+    env.cfg.service_proxy.target = ('192.0.2.10', 9443)
+    return env
+
+
+def test_service_proxy_is_off_without_target(env):
+    env.sb.add_service(NETWORK_ID)
+    env.rec.sync_once()
+    assert env.service_netns.ensure_calls == []
+    assert env.service.started == []
+
+
+def test_service_proxy_without_metadata(svc):
+    svc.sb.add_service(NETWORK_ID)
+    svc.rec.sync_once()
+    svc.rec.sync_once()
+    assert svc.service.started == [NETWORK_ID]
+    assert svc.service_netns.namespaces == {NETWORK_ID}
+    assert svc.haproxy.started == []
+    assert svc.netns.namespaces == set()
+
+
+def test_metadata_without_service_proxy(svc):
+    svc.sb.add(NETWORK_ID)
+    svc.rec.sync_once()
+    assert svc.haproxy.started == [NETWORK_ID]
+    assert svc.service.started == []
+
+
+def test_service_port_gone_keeps_metadata(svc):
+    svc.sb.add(NETWORK_ID)
+    svc.sb.add_service(NETWORK_ID)
+    svc.rec.sync_once()
+    svc.sb.services.clear()
+    svc.rec.sync_once()
+    assert svc.service.stopped == []
+    svc.clock.now += 60
+    svc.rec.sync_once()
+    assert svc.service.stopped == [NETWORK_ID]
+    assert svc.service_netns.remove_calls == [NETWORK_ID]
+    assert svc.haproxy.stopped == []
+    assert svc.netns.remove_calls == []
+
+
+def test_service_tcp_port_change_restarts_only_that_proxy(svc):
+    svc.sb.add(NETWORK_ID)
+    svc.sb.add_service(NETWORK_ID)
+    svc.sb.add_service(NETWORK_ID2)
+    svc.rec.sync_once()
+    svc.clock.now += 120
+    svc.sb.add_service(NETWORK_ID, tcp_port=8443)
+    svc.rec.sync_once()
+    assert svc.service.tcp_ports == {NETWORK_ID: 8443, NETWORK_ID2: 9443}
+    assert sorted(svc.service.started) == sorted(
+        [NETWORK_ID, NETWORK_ID2, NETWORK_ID]
+    )
+    assert svc.haproxy.started == [NETWORK_ID]
+
+
+def test_agent_restart_keeps_service_proxy(svc):
+    svc.sb.add_service(NETWORK_ID)
+    svc.rec.sync_once()
+    rec = make_reconciler(svc)
+    rec.adopt_all()
+    rec.sync_once()
+    assert svc.service.started == [NETWORK_ID]
+    assert svc.service.stopped == []
+
+
+def test_target_removed_tears_service_proxy_down(svc):
+    svc.sb.add(NETWORK_ID)
+    svc.sb.add_service(NETWORK_ID)
+    svc.rec.sync_once()
+    svc.cfg.service_proxy.target = None
+    rec = make_reconciler(svc)
+    rec.sync_once()
+    svc.clock.now += 60
+    rec.sync_once()
+    assert svc.service.stopped == [NETWORK_ID]
+    assert svc.haproxy.stopped == []
+
+
+def test_service_proxy_error_does_not_stop_metadata(svc):
+    svc.sb.add(NETWORK_ID)
+    svc.sb.add_service(NETWORK_ID)
+    svc.service_netns.fail.add(NETWORK_ID)
+    svc.netns.fail.add(NETWORK_ID2)
+    svc.sb.add(NETWORK_ID2)
+    svc.sb.add_service(NETWORK_ID2)
+    svc.rec.sync_once()
+    assert svc.haproxy.started == [NETWORK_ID]
+    assert svc.service.started == [NETWORK_ID2]
+
+
+def test_status_file_of_service_proxy(svc, tmpdir):
+    svc.sb.add(NETWORK_ID)
+    svc.sb.add_service(NETWORK_ID2)
+    svc.rec.sync_once()
+    status = json.loads(tmpdir.join(reconciler.STATUS_FILE).read())
+    assert status['desired'] == [NETWORK_ID]
+    assert status['service_proxy'] == {
+        'desired': [NETWORK_ID2],
+        'pending_teardown': {},
+    }

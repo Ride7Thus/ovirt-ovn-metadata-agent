@@ -120,7 +120,7 @@ before the first step: the SELinux check uses it.
 | 13 | Stop and remove a VM | after `teardown-grace` its payload copy is removed; the network's namespace and haproxy go when no VM of the network is left on the host (`provision-mode=local-vms`) |
 | 14 | Live migration (two hosts) | the VM keeps getting metadata on the new host |
 | 15 | Upgrade: install a build with a higher release (`make rpm PACKAGE_RPM_RELEASE=<n>`) | the agent restarts, haproxy keeps its pid, `/etc` is kept |
-| 16 | `dnf remove ovirt-ovn-metadata-agent` | no `ovnmeta-*` namespaces, `ovm*` OVS ports or haproxy of the agent; `/run/ovirt-ovn-metadata-agent` is gone; `/etc/ovirt-ovn-metadata-agent/conf.d` and `engine.secret` stay |
+| 16 | `dnf remove ovirt-ovn-metadata-agent` | no `ovnmeta-*` and `ovnsvc-*` namespaces, `ovm*` and `ovp*` OVS ports or haproxy of the agent; `/run/ovirt-ovn-metadata-agent` is gone; `/etc/ovirt-ovn-metadata-agent/conf.d` and `engine.secret` stay |
 | 17 | SELinux | `ausearch -m avc,user_avc -ts <start time>` finds nothing |
 
 Useful on the host while testing:

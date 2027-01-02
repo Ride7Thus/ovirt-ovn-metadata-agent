@@ -11,6 +11,7 @@ from .fakes import NETWORK_ID
 from .fakes import NETWORK_ID2
 from .fakes import FakeNetlink
 from .fakes import make_config
+from .fakes import metadata_port
 
 KEY = 'k' * 43
 
@@ -260,7 +261,7 @@ def test_running_networks(manager, cfg):
 def test_start(manager, nl):
     nl.add_netns('ovnmeta-' + NETWORK_ID)
     with mock.patch('ovirt_ovn_metadata_agent.utils.run') as run:
-        manager.start(NETWORK_ID)
+        manager.start(metadata_port(NETWORK_ID))
     conf = manager.conf_path(NETWORK_ID)
     assert run.call_args_list == [
         mock.call(['/usr/sbin/haproxy', '-c', '-q', '-f', conf]),
@@ -279,7 +280,7 @@ def test_start_failure_forgets_key(manager, nl):
     nl.spawn_result = (1, 'bad')
     with mock.patch('ovirt_ovn_metadata_agent.utils.run'):
         with pytest.raises(haproxy.utils.CommandError):
-            manager.start(NETWORK_ID)
+            manager.start(metadata_port(NETWORK_ID))
     assert not manager.keystore.has(NETWORK_ID)
 
 
@@ -287,7 +288,7 @@ def test_start_check_failure(manager, nl):
     error = haproxy.utils.CommandError(['haproxy'], 1, 'bad')
     with mock.patch('ovirt_ovn_metadata_agent.utils.run', side_effect=error):
         with pytest.raises(haproxy.utils.CommandError):
-            manager.start(NETWORK_ID)
+            manager.start(metadata_port(NETWORK_ID))
     assert nl.spawned == []
     assert not manager.keystore.has(NETWORK_ID)
 

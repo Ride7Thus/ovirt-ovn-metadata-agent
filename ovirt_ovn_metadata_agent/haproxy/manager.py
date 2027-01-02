@@ -1,4 +1,5 @@
-"""haproxy processes of the metadata networks.
+"""haproxy processes of the metadata networks, and what they share with
+those of the service proxies (service.py).
 
 One haproxy per network runs in the network's netns, listens on
 169.254.169.254:80 and forwards to the agent's unix socket, replacing the
@@ -90,6 +91,22 @@ def load_template(path=None):
         )
 
 
+def render_template(template, **variables):
+    """The haproxy config from template (its text); raises
+    TemplateError."""
+    env = jinja2.Environment(
+        undefined=jinja2.StrictUndefined,
+        trim_blocks=True,
+        lstrip_blocks=True,
+        keep_trailing_newline=True,
+        autoescape=False,
+    )
+    try:
+        return env.from_string(template).render(**variables)
+    except jinja2.TemplateError as e:
+        raise TemplateError('Invalid haproxy template: %s' % e)
+
+
 def render(
     network_id,
     key,
@@ -105,27 +122,18 @@ def render(
     base_limit, burst_window, burst_limit."""
     if template is None:
         template = load_template()
-    env = jinja2.Environment(
-        undefined=jinja2.StrictUndefined,
-        trim_blocks=True,
-        lstrip_blocks=True,
-        keep_trailing_newline=True,
-        autoescape=False,
+    text = render_template(
+        template,
+        metadata_ip=c.METADATA_IP,
+        metadata_port=c.METADATA_PORT,
+        network_id=network_id,
+        key=key,
+        socket=socket,
+        pidfile=pidfile,
+        user=user,
+        group=group,
+        rate_limit=rate_limit,
     )
-    try:
-        text = env.from_string(template).render(
-            metadata_ip=c.METADATA_IP,
-            metadata_port=c.METADATA_PORT,
-            network_id=network_id,
-            key=key,
-            socket=socket,
-            pidfile=pidfile,
-            user=user,
-            group=group,
-            rate_limit=rate_limit,
-        )
-    except jinja2.TemplateError as e:
-        raise TemplateError('Invalid haproxy template: %s' % e)
     check_config(text, network_id, key)
     return text
 
@@ -146,10 +154,14 @@ def _pid_alive(pid):
     return True
 
 
-class HaproxyManager(object):
-    def __init__(self, cfg, keystore, nl=None):
+class Processes(object):
+    """The haproxy processes of one kind, at most one per network:
+    <file_prefix><network id>.conf and .pid in the state directory."""
+
+    file_prefix = ''
+
+    def __init__(self, cfg, nl=None):
         self.cfg = cfg
-        self.keystore = keystore
         self.state_dir = cfg.default.state_dir
         self._nl = nl
 
@@ -157,69 +169,38 @@ class HaproxyManager(object):
     def nl(self):
         return self._nl if self._nl is not None else netlink.default()
 
-    @property
-    def socket_path(self):
-        return os.path.join(self.state_dir, c.METADATA_SOCKET)
-
-    def conf_path(self, network_id):
-        return os.path.join(self.state_dir, network_id + c.HAPROXY_CONF_SUFFIX)
-
-    def pid_path(self, network_id):
-        return os.path.join(self.state_dir, network_id + c.HAPROXY_PID_SUFFIX)
-
-    def _rate_limit(self):
-        hcfg = self.cfg.haproxy
-        if not hcfg.rate_limit:
-            return None
-        return {
-            'base_window': hcfg.base_window_duration,
-            'base_limit': hcfg.base_query_rate_limit,
-            'burst_window': hcfg.burst_window_duration,
-            'burst_limit': hcfg.burst_query_rate_limit,
-        }
-
-    def render(self, network_id, key):
-        return render(
-            network_id,
-            key,
-            socket=self.socket_path,
-            pidfile=self.pid_path(network_id),
-            user=self.cfg.haproxy.user,
-            group=self.cfg.haproxy.group,
-            rate_limit=self._rate_limit(),
-            template=load_template(self.cfg.haproxy.template),
+    def _path(self, network_id, suffix):
+        return os.path.join(
+            self.state_dir, self.file_prefix + network_id + suffix
         )
 
-    def start(self, network_id):
-        """Write a config with a new key, check it and start haproxy in the
-        network's netns. A stale process of the network is stopped first."""
-        if self.pid(network_id) is not None:
-            self.stop(network_id)
-        key = keys.new_key()
-        conf = self.conf_path(network_id)
+    def conf_path(self, network_id):
+        return self._path(network_id, c.HAPROXY_CONF_SUFFIX)
+
+    def pid_path(self, network_id):
+        return self._path(network_id, c.HAPROXY_PID_SUFFIX)
+
+    def read_config(self, network_id):
+        """The text of the config file, None if there is none."""
+        return _read(self.conf_path(network_id))
+
+    def write_config(self, network_id, text):
         utils.atomic_write(
-            conf,
-            self.render(network_id, key),
+            self.conf_path(network_id),
+            text,
             c.HAPROXY_CONF_MODE,
             group=self.cfg.haproxy.group,
         )
-        binary = self.cfg.haproxy.binary
-        utils.run([binary, '-c', '-q', '-f', conf])
-        LOG.info('Starting haproxy for network %s', network_id)
-        self.keystore.set(network_id, key)
-        try:
-            returncode, stderr = self.nl.spawn(
-                netns.ns_name(network_id),
-                [binary, '-f', conf],
-                timeout=self.cfg.default.command_timeout,
-            )
-            if returncode != 0:
-                raise utils.CommandError(
-                    [binary, '-f', conf], returncode, stderr
-                )
-        except Exception:
-            self.keystore.remove(network_id)
-            raise
+
+    def start(self, port):
+        """Start haproxy for the network of port (sb.MetadataPort or
+        sb.ServicePort); a running one is stopped first."""
+        raise NotImplementedError
+
+    def is_current(self, port):
+        """False if the running haproxy of the network does not fit port
+        or the agent and has to be restarted."""
+        raise NotImplementedError
 
     def stop(self, network_id):
         """SIGTERM, after [HAPROXY] stop-timeout s SIGKILL; remove conf and
@@ -228,7 +209,6 @@ class HaproxyManager(object):
         if pid is not None:
             LOG.info('Stopping haproxy %s of network %s', pid, network_id)
             self._kill(pid, self.cfg.haproxy.stop_timeout)
-        self.keystore.remove(network_id)
         utils.remove_file(self.conf_path(network_id))
         utils.remove_file(self.pid_path(network_id))
 
@@ -289,19 +269,10 @@ class HaproxyManager(object):
         return self.pid(network_id) is not None
 
     def adopt(self, network_id):
-        """Take over a running haproxy: load its key into the keystore.
-        False if it is not running or its key can not be read."""
+        """Take over a running haproxy after an agent restart. False if it
+        is not running."""
         if not self.is_running(network_id):
             return False
-        text = _read(self.conf_path(network_id))
-        key = keys.key_from_config(text) if text else None
-        if not key:
-            LOG.warning(
-                'haproxy of network %s runs, but its key can not be read',
-                network_id,
-            )
-            return False
-        self.keystore.set(network_id, key)
         LOG.info('Adopted haproxy of network %s', network_id)
         return True
 
@@ -314,8 +285,98 @@ class HaproxyManager(object):
             return []
         result = []
         for name in names:
-            if name.endswith(c.HAPROXY_PID_SUFFIX):
-                network_id = name[: -len(c.HAPROXY_PID_SUFFIX)]
+            if name.startswith(self.file_prefix) and name.endswith(
+                c.HAPROXY_PID_SUFFIX
+            ):
+                network_id = name[
+                    len(self.file_prefix) : -len(c.HAPROXY_PID_SUFFIX)
+                ]
                 if utils.is_network_id(network_id):
                     result.append(network_id)
         return sorted(result)
+
+
+class HaproxyManager(Processes):
+    """The haproxy processes of the metadata networks."""
+
+    def __init__(self, cfg, keystore, nl=None):
+        super().__init__(cfg, nl)
+        self.keystore = keystore
+
+    @property
+    def socket_path(self):
+        return os.path.join(self.state_dir, c.METADATA_SOCKET)
+
+    def _rate_limit(self):
+        hcfg = self.cfg.haproxy
+        if not hcfg.rate_limit:
+            return None
+        return {
+            'base_window': hcfg.base_window_duration,
+            'base_limit': hcfg.base_query_rate_limit,
+            'burst_window': hcfg.burst_window_duration,
+            'burst_limit': hcfg.burst_query_rate_limit,
+        }
+
+    def render(self, network_id, key):
+        return render(
+            network_id,
+            key,
+            socket=self.socket_path,
+            pidfile=self.pid_path(network_id),
+            user=self.cfg.haproxy.user,
+            group=self.cfg.haproxy.group,
+            rate_limit=self._rate_limit(),
+            template=load_template(self.cfg.haproxy.template),
+        )
+
+    def start(self, port):
+        """Write a config with a new key, check it and start haproxy in the
+        network's netns. A stale process of the network is stopped first."""
+        network_id = port.network_id
+        if self.pid(network_id) is not None:
+            self.stop(network_id)
+        key = keys.new_key()
+        conf = self.conf_path(network_id)
+        self.write_config(network_id, self.render(network_id, key))
+        binary = self.cfg.haproxy.binary
+        utils.run([binary, '-c', '-q', '-f', conf])
+        LOG.info('Starting haproxy for network %s', network_id)
+        self.keystore.set(network_id, key)
+        try:
+            returncode, stderr = self.nl.spawn(
+                netns.METADATA.ns_name(network_id),
+                [binary, '-f', conf],
+                timeout=self.cfg.default.command_timeout,
+            )
+            if returncode != 0:
+                raise utils.CommandError(
+                    [binary, '-f', conf], returncode, stderr
+                )
+        except Exception:
+            self.keystore.remove(network_id)
+            raise
+
+    def is_current(self, port):
+        """The key of the running haproxy is known."""
+        return self.keystore.has(port.network_id)
+
+    def stop(self, network_id):
+        super().stop(network_id)
+        self.keystore.remove(network_id)
+
+    def adopt(self, network_id):
+        """Take over a running haproxy: load its key into the keystore.
+        False if it is not running or its key can not be read."""
+        if not self.is_running(network_id):
+            return False
+        text = self.read_config(network_id)
+        key = keys.key_from_config(text) if text else None
+        if not key:
+            LOG.warning(
+                'haproxy of network %s runs, but its key can not be read',
+                network_id,
+            )
+            return False
+        self.keystore.set(network_id, key)
+        return super().adopt(network_id)

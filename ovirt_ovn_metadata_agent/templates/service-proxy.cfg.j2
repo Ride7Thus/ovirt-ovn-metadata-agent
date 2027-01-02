@@ -1,0 +1,50 @@
+{#-
+  haproxy config of the service proxy of one network (Jinja2).
+
+  haproxy runs in the host's network namespace, where the target is
+  reachable. Its only listening socket is opened by the agent in the
+  network's ovnsvc-* namespace and inherited ("fd@"): "bind ... namespace"
+  is not in haproxy 1.8 of el8.
+
+  TCP goes through as it is. No short idle timeout: connections live for
+  days; 24d is about the longest haproxy takes. Dead peers are found by TCP
+  keepalive. Towards clients its timers are set on the listening socket.
+-#}
+# settings: {{ settings }}
+global
+    log         /dev/log local0 info
+    log-tag     haproxy-ovn-service-{{ network_id }}
+    user        {{ user }}
+    group       {{ group }}
+    maxconn     {{ max_connections }}
+    nbthread    1
+    pidfile     {{ pidfile }}
+    daemon
+
+defaults
+    log                     global
+    maxconn                 {{ max_connections }}
+    mode                    tcp
+    option                  tcplog
+    option                  dontlognull
+    option                  clitcpka
+    option                  srvtcpka
+{% if tune_keepalive %}
+    srvtcpka-idle           {{ keepalive_idle }}s
+    srvtcpka-intvl          {{ keepalive_interval }}s
+    srvtcpka-cnt            {{ keepalive_count }}
+{% endif %}
+    retries                 1
+    timeout connect         5s
+    timeout client          24d
+    timeout server          24d
+    timeout client-fin      5m
+    timeout server-fin      5m
+
+listen service
+    # TCP port {{ tcp_port }} of netns {{ netns }}
+    bind "fd@{{ listen_fd }}"
+    stick-table type ip size 10k expire 1m store conn_cur
+    tcp-request connection track-sc0 src
+    tcp-request connection reject if { sc0_conn_cur gt {{ max_per_source }} }
+    server target {{ target }}

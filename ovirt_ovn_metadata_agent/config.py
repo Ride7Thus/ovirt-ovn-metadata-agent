@@ -10,6 +10,7 @@ value of a wrong type is an error.
 
 import configparser
 import glob
+import ipaddress
 import logging
 import os
 
@@ -132,6 +133,46 @@ def _targets(value):
     return tuple(targets)
 
 
+def _int_range(low, high):
+    def parse(value):
+        result = _int(value)
+        if not low <= result <= high:
+            raise ConfigError(
+                '%d is not between %d and %d' % (result, low, high)
+            )
+        return result
+
+    return parse
+
+
+def _ip_port(value):
+    """<IPv4>:<port> or [<IPv6>]:<port> -> (ip, port); empty -> None. No
+    names: haproxy would resolve one only at its start and keep the address
+    for months."""
+    value = value.strip()
+    if not value:
+        return None
+    host, _, port = value.rpartition(':')
+    bracketed = host.startswith('[') and host.endswith(']')
+    try:
+        ip = ipaddress.ip_address(host[1:-1] if bracketed else host)
+        port = int(port) if port.isdigit() else 0
+    except ValueError:
+        ip = None
+    if (
+        ip is None
+        or bracketed != (ip.version == 6)
+        or not 1 <= port <= 65535
+        or ip.is_unspecified
+        or ip.is_multicast
+    ):
+        raise ConfigError(
+            '%r is not <IPv4 address>:<port> or [<IPv6 address>]:<port>'
+            % (value,)
+        )
+    return str(ip), port
+
+
 def _choice(choices, upper=False):
     def parse(value):
         value = value.strip()
@@ -188,6 +229,18 @@ SCHEMA = {
         'base-query-rate-limit': (_int, 10),
         'burst-window-duration': (_int, 10),
         'burst-query-rate-limit': (_int, 10),
+    },
+    'SERVICE_PROXY': {
+        # Where the service proxy of every network forwards to; empty: the
+        # service proxy is off. Never taken from OVN.
+        'target': (_ip_port, None),
+        # Connections of one network, and of one client address in it.
+        'max-connections': (_int_range(1, 65535), 1024),
+        'max-connections-per-source': (_int_range(1, 65535), 64),
+        # TCP keepalive (seconds, seconds, probes).
+        'keepalive-idle': (_int_range(1, 32767), 30),
+        'keepalive-interval': (_int_range(1, 32767), 10),
+        'keepalive-count': (_int_range(1, 127), 3),
     },
     'ENGINE': {
         'url': (_optional_str, None),
@@ -307,6 +360,7 @@ class Config(object):
         self.default = Section(sections['DEFAULT'])
         self.ovn = Section(sections['OVN'])
         self.haproxy = Section(sections['HAPROXY'])
+        self.service_proxy = Section(sections['SERVICE_PROXY'])
         self.engine = Section(sections['ENGINE'])
         self.metadata = Section(sections['METADATA'])
         self.vendordata = Section(sections['VENDORDATA'])

@@ -271,6 +271,31 @@ class Netlink(object):
         else:
             run_in_netns(ns, send)
 
+    def listen(self, ns, port, backlog, keepalive):
+        """A TCP socket listening on port of every IPv4 address of netns
+        ns; it stays in ns whoever uses it. keepalive: (idle, interval,
+        count); accepted connections inherit it. The caller closes the
+        socket."""
+        idle, interval, count = keepalive
+
+        def make():
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+                tcp = socket.IPPROTO_TCP
+                sock.setsockopt(tcp, socket.TCP_KEEPIDLE, idle)
+                sock.setsockopt(tcp, socket.TCP_KEEPINTVL, interval)
+                sock.setsockopt(tcp, socket.TCP_KEEPCNT, count)
+                sock.bind(('0.0.0.0', port))
+                sock.listen(backlog)
+            except BaseException:
+                sock.close()
+                raise
+            return sock
+
+        return run_in_netns(ns, make)
+
     # Processes.
 
     def spawn(self, ns, argv, timeout):

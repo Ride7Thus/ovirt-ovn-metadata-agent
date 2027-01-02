@@ -166,3 +166,61 @@ def test_phase4_bad_values(tmpdir, text, message):
     with pytest.raises(config.ConfigError) as e:
         config.load([write(tmpdir, 'a.conf', text)])
     assert message in str(e.value)
+
+
+def service_target(tmpdir, value):
+    path = write(tmpdir, 'a.conf', '[SERVICE_PROXY]\ntarget=%s\n' % value)
+    return config.load([path]).service_proxy.target
+
+
+def test_service_proxy_is_off_by_default(tmpdir):
+    assert config.load([]).service_proxy.target is None
+    assert service_target(tmpdir, '') is None
+
+
+@pytest.mark.parametrize(
+    'value, target',
+    [
+        ('192.0.2.10:9443', ('192.0.2.10', 9443)),
+        (' 192.0.2.10:1 ', ('192.0.2.10', 1)),
+        ('[2001:DB8::1]:9443', ('2001:db8::1', 9443)),
+    ],
+)
+def test_service_proxy_target(tmpdir, value, target):
+    assert service_target(tmpdir, value) == target
+
+
+@pytest.mark.parametrize(
+    'value',
+    [
+        'ovks.example.com:9443',
+        '192.0.2.10',
+        '192.0.2.10:',
+        '192.0.2.10:0',
+        '192.0.2.10:65536',
+        '192.0.2.10:9443 ssl',
+        '[192.0.2.10]:9443',
+        '2001:db8::1:9443',
+        '[2001:db8::1]',
+        '0.0.0.0:9443',
+        '224.0.0.1:9443',
+        ':9443',
+    ],
+)
+def test_service_proxy_bad_target(tmpdir, value):
+    with pytest.raises(config.ConfigError):
+        service_target(tmpdir, value)
+
+
+@pytest.mark.parametrize(
+    'line',
+    [
+        'max-connections-per-source=0',
+        'keepalive-count=128',
+        'max-connections=',
+    ],
+)
+def test_service_proxy_option_out_of_range(tmpdir, line):
+    path = write(tmpdir, 'a.conf', '[SERVICE_PROXY]\n%s\n' % line)
+    with pytest.raises(config.ConfigError):
+        config.load([path])

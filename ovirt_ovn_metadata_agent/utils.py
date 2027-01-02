@@ -38,8 +38,9 @@ def set_command_timeout(seconds):
     _command_timeout[0] = seconds
 
 
-def run(cmd, check=True, timeout=None):
-    """Run cmd (a list, no shell) and return its stdout.
+def run(cmd, check=True, timeout=None, pass_fds=(), env=None):
+    """Run cmd (a list, no shell) and return its stdout. pass_fds: open
+    files it inherits; env: variables added to its environment.
 
     With check=True a non-zero exit status raises CommandError carrying the
     command and its stderr. A timeout or a missing binary always raises
@@ -57,6 +58,8 @@ def run(cmd, check=True, timeout=None):
             timeout=timeout,
             universal_newlines=True,
             check=False,
+            pass_fds=pass_fds,
+            env=dict(os.environ, **env) if env else None,
         )
     except subprocess.TimeoutExpired:
         raise CommandError(cmd, None, 'timed out after %s s' % timeout)
