@@ -57,7 +57,7 @@ RPMs for el8, el9 and el10 are attached to the
 [GitHub releases](https://github.com/Ride7Thus/ovirt-ovn-metadata-agent/releases):
 
 ```bash
-dnf install https://github.com/Ride7Thus/ovirt-ovn-metadata-agent/releases/download/v0.1.0/ovirt-ovn-metadata-agent-0.1.0-1.el9.noarch.rpm
+dnf install https://github.com/Ride7Thus/ovirt-ovn-metadata-agent/releases/download/v0.2.0/ovirt-ovn-metadata-agent-0.2.0-1.el9.noarch.rpm
 ```
 
 | Path | What |
@@ -149,8 +149,8 @@ drop-ins) and the user and group `ovirt-ovn-metadata` stay.
   the first start and for Run Once. The root password is served for
   `root-password-window` seconds after the start (`[METADATA] root-password-exposure`).
 - SELinux enforcing mode is verified on el8 (the agent and haproxy run as
-  `unconfined_service_t`, the hook in the vdsm domain, no denials); on el9 and el10 the
-  package is only built and installed in CI.
+  `unconfined_service_t`, the hook in the vdsm domain, no denials) and, for the agent and
+  haproxy, on el9; on el10 the package is only built and installed in CI.
 
 ### Troubleshooting
 

@@ -119,6 +119,10 @@ fi
 %ghost %dir %attr(0750, root, %{user}) %{statedir}
 
 %changelog
+* Sat Jan 02 2027 Ride7Thus <dred924@gmail.com> - 0.2.0-1
+- Service proxy: TCP connections of VMs to the ovnsvc-<network id> port of
+  their network go to [SERVICE_PROXY] target of the host; off by default
+
 * Fri Dec 25 2026 Ride7Thus <dred924@gmail.com> - 0.1.0-1
 - First release: OpenStack and EC2 metadata of oVirt VMs in OVN networks
   from the engine REST API, IMDSv2, vendor_data with drop-in directories
