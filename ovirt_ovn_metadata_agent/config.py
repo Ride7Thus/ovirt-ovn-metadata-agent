@@ -13,6 +13,7 @@ import glob
 import ipaddress
 import logging
 import os
+import re
 
 from . import constants
 
@@ -32,6 +33,9 @@ DMI_FIELDS = constants.DMI_FIELDS
 IMDSV2_MODES = ('off', 'optional', 'required')
 META_SOURCES = constants.META_SOURCES
 TARGET_SCHEMES = constants.VENDOR_TARGET_SCHEMES
+
+_LABEL = r'[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?'
+_HOST_NAME = re.compile(r'%s(\.%s)*\Z' % (_LABEL, _LABEL))
 
 
 class ConfigError(Exception):
@@ -173,6 +177,21 @@ def _ip_port(value):
     return str(ip), port
 
 
+def _sni_targets(value):
+    """Items "name@address" separated by commas or white space ->
+    ((name in lower case, (ip, port)), ...); address: see _ip_port."""
+    targets = {}
+    for item in _list(value):
+        name, _, address = item.partition('@')
+        name = name.lower()
+        if not address or not _HOST_NAME.match(name) or len(name) > 253:
+            raise ConfigError('%r is not <host name>@<address>' % (item,))
+        if name in targets:
+            raise ConfigError('name %r is used twice' % (name,))
+        targets[name] = _ip_port(address)
+    return tuple(sorted(targets.items()))
+
+
 def _choice(choices, upper=False):
     def parse(value):
         value = value.strip()
@@ -231,9 +250,12 @@ SCHEMA = {
         'burst-query-rate-limit': (_int, 10),
     },
     'SERVICE_PROXY': {
-        # Where the service proxy of every network forwards to; empty: the
-        # service proxy is off. Never taken from OVN.
+        # Where the service proxy of every network forwards to. Both empty:
+        # the service proxy is off. Never taken from OVN.
         'target': (_ip_port, None),
+        # "name@address" items: TLS connections with this server name
+        # (SNI) go to the address instead of the target.
+        'sni-targets': (_sni_targets, ()),
         # Connections of one network, and of one client address in it.
         'max-connections': (_int_range(1, 65535), 1024),
         'max-connections-per-source': (_int_range(1, 65535), 64),
@@ -365,6 +387,11 @@ class Config(object):
         self.metadata = Section(sections['METADATA'])
         self.vendordata = Section(sections['VENDORDATA'])
         self.hook = Section(sections['HOOK'])
+
+    @property
+    def service_proxy_enabled(self):
+        scfg = self.service_proxy
+        return scfg.target is not None or bool(scfg.sni_targets)
 
 
 def attr_name(name):

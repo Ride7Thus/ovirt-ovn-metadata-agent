@@ -14,6 +14,7 @@ import shutil
 import signal
 import socket
 import socketserver
+import ssl
 import tempfile
 import threading
 import time
@@ -45,6 +46,7 @@ NEW_SERVICE_PORT = 8443
 TARGET_IP = '192.0.2.10'
 TARGET_PORT = 19443
 OTHER_PORT = 19444
+SNI_PORTS = {'one.service.test': 19445, 'two.service.test': 19446}
 MAX_PER_SOURCE = 4
 GRACE = 5
 RESYNC = 3
@@ -59,13 +61,25 @@ class Echo(socketserver.BaseRequestHandler):
             self.request.sendall(data)
 
 
+class TLSEcho(Echo):
+    def handle(self):
+        try:
+            self.request = self.server.context.wrap_socket(
+                self.request, server_side=True
+            )
+            super().handle()
+        except OSError:
+            pass
+
+
 class Server(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
+    context = None
 
 
-def serve(port):
-    server = Server((TARGET_IP, port), Echo)
+def serve(port, handler=Echo):
+    server = Server((TARGET_IP, port), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
@@ -389,6 +403,231 @@ def test_tcp_port_change(agent, network_id):
     assert not proxied(SERVICE_PORT)
     nbctl(*column, '%s="%d"' % (key, SERVICE_PORT))
     wait_for(proxied, what='the old TCP port')
+
+
+@pytest.fixture(scope='module')
+def tls_services(target):
+    """TLS echo servers, each with its own certificate; the sni-targets
+    line for them and {name: certificate file}."""
+    workdir = tempfile.mkdtemp(prefix='ovn-svc-tls-', dir='/var/tmp')
+    items, certs, servers = [], {}, []
+    for name, port in SNI_PORTS.items():
+        cert, key = (os.path.join(workdir, name + x) for x in ('.crt', '.key'))
+        sh(
+            *['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes'],
+            *['-subj', '/CN=' + name, '-addext', 'subjectAltName=DNS:' + name],
+            *['-days', '2', '-keyout', key, '-out', cert]
+        )
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cert, key)
+        servers.append(serve(port, TLSEcho))
+        servers[-1].context = context
+        certs[name] = cert
+        items.append('%s@%s:%d' % (name, TARGET_IP, port))
+    yield 'sni-targets=%s\n' % ', '.join(items), certs
+    for server in servers:
+        server.shutdown()
+        server.server_close()
+    shutil.rmtree(workdir, ignore_errors=True)
+
+
+def read_conf(agent):
+    with open(agent[0].conf) as f:
+        return f.read()
+
+
+def reconfigure(agent, network_id, text):
+    """Restart the agent with another configuration, which has to restart
+    haproxy."""
+    instance, state = agent
+    pid = ready(agent, network_id)
+    instance.stop()
+    with open(instance.conf, 'w') as f:
+        f.write(text)
+    instance.start()
+    wait_for(
+        lambda: proxy_pid(state, network_id) not in (None, pid),
+        timeout=60,
+        what='a new haproxy',
+    )
+
+
+@pytest.fixture
+def sni_only(agent, vm, tls_services):
+    """sni-targets without a target; {name: certificate file}."""
+    line, certs = tls_services
+    before = read_conf(agent)
+    without_target = re.sub('(?m)^target=.*\n', '', before)
+    assert without_target != before
+    reconfigure(agent, vm, without_target + line)
+    yield certs
+    reconfigure(agent, vm, before)
+
+
+@pytest.fixture(scope='module')
+def sni(agent, vm, tls_services):
+    """sni-targets beside the target, for the rest of the tests;
+    {name: certificate file}."""
+    line, certs = tls_services
+    reconfigure(agent, vm, read_conf(agent) + line)
+    return certs
+
+
+class TLSClient(object):
+    """TLS over sock that lets the test cut the ClientHello into pieces."""
+
+    def __init__(self, sock, name, cafile=None, large=False):
+        self.sock = sock
+        context = ssl.create_default_context(cafile=cafile)
+        if large:
+            # As with the key shares of post-quantum key exchange, or worse.
+            context.set_alpn_protocols(['%0250d' % i for i in range(32)])
+        self.incoming = ssl.MemoryBIO()
+        self.outgoing = ssl.MemoryBIO()
+        self.tls = context.wrap_bio(
+            self.incoming, self.outgoing, server_hostname=name
+        )
+        try:
+            self.tls.do_handshake()
+        except ssl.SSLWantReadError:
+            pass
+        self.hello = self.outgoing.read()
+
+    def _run(self, action):
+        while True:
+            try:
+                result = action()
+            except ssl.SSLWantReadError:
+                result = None
+            self.sock.sendall(self.outgoing.read())
+            if result is not None:
+                return result
+            data = self.sock.recv(65536)
+            assert data, 'connection closed'
+            self.incoming.write(data)
+
+    def connect(self, pieces=1):
+        """The handshake; it checks the certificate and its name."""
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        size = len(self.hello) // pieces + 1
+        for start in range(0, len(self.hello), size):
+            if start:
+                time.sleep(0.2)
+            self.sock.sendall(self.hello[start : start + size])
+        self._run(lambda: self.tls.do_handshake() or True)
+
+    def echo(self, data=b'ping'):
+        self.tls.write(data)
+        received = b''
+        while len(received) < len(data):
+            received += self._run(lambda: self.tls.read(65536))
+        return received == data
+
+
+def client_hello_without_sni():
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    outgoing = ssl.MemoryBIO()
+    try:
+        context.wrap_bio(ssl.MemoryBIO(), outgoing).do_handshake()
+    except ssl.SSLWantReadError:
+        pass
+    return outgoing.read()
+
+
+def closed(sock):
+    """True if the other end closes sock without an answer."""
+    sock.settimeout(3)
+    try:
+        return sock.recv(1) == b''
+    except ConnectionResetError:
+        return True
+
+
+def test_sni_without_target(sni_only):
+    for name, cert in sni_only.items():
+        with connect() as sock:
+            client = TLSClient(sock, name, cert)
+            client.connect(pieces=3)
+            assert client.echo()
+    with connect() as sock:
+        sock.sendall(TLSClient(sock, 'other.test').hello)
+        assert closed(sock)
+    for data in (client_hello_without_sni(), b'ping'):
+        with connect() as sock:
+            sock.sendall(data)
+            assert closed(sock)
+
+
+@pytest.mark.parametrize('name', sorted(SNI_PORTS))
+@pytest.mark.parametrize(
+    'large, pieces', [(False, 1), (False, 5), (True, 1), (True, 5)]
+)
+def test_sni_selects_the_service(sni, name, large, pieces):
+    with connect() as sock:
+        client = TLSClient(sock, name, sni[name], large)
+        assert len(client.hello) > (8000 if large else 100)
+        client.connect(pieces)
+        assert client.echo()
+        assert client.echo(os.urandom(200000))
+
+
+def test_sni_ignores_case(sni):
+    name = sorted(sni)[0]
+    with connect() as sock:
+        client = TLSClient(sock, name, sni[name])
+        assert client.hello.count(name.encode()) == 1
+        # The server takes any name; the client then fails on the changed
+        # ClientHello, but only after an answer that is not an echo.
+        hello = client.hello.replace(name.encode(), name.upper().encode())
+        sock.sendall(hello)
+        answer = sock.recv(len(hello))
+        assert answer and not hello.startswith(answer)
+
+
+@pytest.mark.parametrize('name', ['other.test', 'x.' + min(SNI_PORTS), None])
+def test_other_names_go_to_the_target(sni, name):
+    # The target is a plain echo server.
+    with connect() as sock:
+        hello = (
+            TLSClient(sock, name).hello if name else client_hello_without_sni()
+        )
+        assert echo(sock, hello)
+
+
+def test_no_tls_goes_to_the_target(sni):
+    start = time.time()
+    assert proxied()
+    assert time.time() - start < 3
+
+
+def test_silent_client_waits_for_the_target(sni):
+    with connect() as sock:
+        time.sleep(6)
+        assert echo(sock)
+
+
+def test_sni_status(agent, vm, sni):
+    instance, _ = agent
+    out = instance.command('status').stdout
+    assert 'target %s:%d reachable' % (TARGET_IP, TARGET_PORT) in out
+    for name, port in SNI_PORTS.items():
+        assert 'SNI %s %s:%d reachable' % (name, TARGET_IP, port) in out
+        assert '%s@%s:%d' % (name, TARGET_IP, port) in out
+
+
+def test_sni_connection_survives_agent_restart(agent, vm, sni):
+    instance, state = agent
+    pid = proxy_pid(state, vm)
+    name = min(sni)
+    with connect() as sock:
+        client = TLSClient(sock, name, sni[name])
+        client.connect()
+        instance.stop()
+        instance.start()
+        time.sleep(RESYNC * 2)
+        assert client.echo()
+    assert proxy_pid(state, vm) == pid
 
 
 def test_cleanup_and_recreation(agent, network_id):

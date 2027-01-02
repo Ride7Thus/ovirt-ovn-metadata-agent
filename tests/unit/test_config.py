@@ -212,15 +212,40 @@ def test_service_proxy_bad_target(tmpdir, value):
         service_target(tmpdir, value)
 
 
+def test_service_proxy_sni_targets(tmpdir):
+    cfg = config.load([])
+    assert cfg.service_proxy.sni_targets == ()
+    assert not cfg.service_proxy_enabled
+    value = 'b.example@[2001:db8::1]:1, A.Example@192.0.2.10:9445'
+    path = write(tmpdir, 'a.conf', '[SERVICE_PROXY]\nsni-targets=%s\n' % value)
+    cfg = config.load([path])
+    assert cfg.service_proxy.sni_targets == (
+        ('a.example', ('192.0.2.10', 9445)),
+        ('b.example', ('2001:db8::1', 1)),
+    )
+    assert cfg.service_proxy.target is None
+    assert cfg.service_proxy_enabled
+
+
 @pytest.mark.parametrize(
     'line',
     [
+        'sni-targets=192.0.2.10:9445',
+        'sni-targets=@192.0.2.10:9445',
+        'sni-targets=a.example@',
+        'sni-targets=a.example@b.example:9445',
+        'sni-targets=a.example@192.0.2.10',
+        'sni-targets=-i@192.0.2.10:9445',
+        'sni-targets=*.example@192.0.2.10:9445',
+        'sni-targets=a..example@192.0.2.10:9445',
+        'sni-targets=a}@192.0.2.10:9445',
+        'sni-targets=a.example@192.0.2.10:1,A.example@192.0.2.10:2',
         'max-connections-per-source=0',
         'keepalive-count=128',
         'max-connections=',
     ],
 )
-def test_service_proxy_option_out_of_range(tmpdir, line):
+def test_service_proxy_bad_option(tmpdir, line):
     path = write(tmpdir, 'a.conf', '[SERVICE_PROXY]\n%s\n' % line)
     with pytest.raises(config.ConfigError):
         config.load([path])

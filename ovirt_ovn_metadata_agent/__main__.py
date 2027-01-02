@@ -5,7 +5,7 @@ run      the service; SIGTERM stops it but leaves haproxy processes and
 cleanup  stop every haproxy, remove every ovnmeta-* and ovnsvc-* netns and
          ovm* and ovp* port.
 status   networks, their netns and haproxy, the service proxies and their
-         target, and the SB link as last seen by the running agent.
+         targets, and the SB link as last seen by the running agent.
 """
 
 import argparse
@@ -100,10 +100,9 @@ def cmd_run(cfg):
         remote,
         cfg.default.provision_mode,
     )
-    if cfg.service_proxy.target is not None:
+    for name, target in _service_targets(cfg):
         LOG.info(
-            'Service proxy target: %s',
-            service_mod.format_target(cfg.service_proxy.target),
+            'Service proxy %s: %s', name, service_mod.format_target(target)
         )
 
     keystore = keys.KeyStore()
@@ -258,6 +257,15 @@ def _read_status(state_dir):
         return None
 
 
+def _service_targets(cfg):
+    """(name, (ip, port)) of every target of the service proxy."""
+    scfg = cfg.service_proxy
+    targets = [('target', scfg.target)] if scfg.target is not None else []
+    return targets + [
+        ('SNI %s' % name, target) for name, target in scfg.sni_targets
+    ]
+
+
 def _target_state(target):
     """Whether this host can connect to the service proxy target now."""
     try:
@@ -303,18 +311,21 @@ def _networks(namespaces, haproxy, status):
     return existing, sorted(every | set(status.get('desired') or []))
 
 
-def _print_service_proxy(target, namespaces, haproxy, status):
-    """Nothing on a host without a target and without service proxies."""
+def _print_service_proxy(targets, namespaces, haproxy, status):
+    """Nothing on a host without targets and without service proxies."""
     existing, networks = _networks(namespaces, haproxy, status)
-    if target is None and not networks:
+    if not targets and not networks:
         return
     print()
-    if target is None:
-        print('service proxy: off, [SERVICE_PROXY] target is not set')
-    else:
+    if not targets:
         print(
-            'service proxy: target %s %s'
-            % (service_mod.format_target(target), _target_state(target))
+            'service proxy: off, neither target nor sni-targets is set in '
+            '[SERVICE_PROXY]'
+        )
+    for name, target in targets:
+        print(
+            'service proxy: %s %s %s'
+            % (name, service_mod.format_target(target), _target_state(target))
         )
 
     def notes_of(network_id):
@@ -323,7 +334,10 @@ def _print_service_proxy(target, namespaces, haproxy, status):
             return []
         return [
             'port %s to %s'
-            % (settings.get('tcp-port'), settings.get('target'))
+            % (
+                settings.get('tcp-port'),
+                service_mod.describe_targets(settings),
+            )
         ]
 
     _print_networks(existing, haproxy, status, networks, notes_of)
@@ -348,7 +362,7 @@ def cmd_status(cfg):
     existing, networks = _networks(*metadata, status=status)
     _print_networks(existing, metadata[1], status, networks)
     _print_service_proxy(
-        cfg.service_proxy.target,
+        _service_targets(cfg),
         *service,
         status=status.get('service_proxy') or {}
     )

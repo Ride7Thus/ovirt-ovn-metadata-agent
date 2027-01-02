@@ -47,4 +47,26 @@ listen service
     stick-table type ip size 10k expire 1m store conn_cur
     tcp-request connection track-sc0 src
     tcp-request connection reject if { sc0_conn_cur gt {{ max_per_source }} }
+{% if sni_targets %}
+    # The name in the TLS ClientHello selects the server. Data that is not
+    # a ClientHello is not waited for any longer.
+    tcp-request inspect-delay 5s
+{% for name, _ in sni_targets %}
+    acl known-name req.ssl_sni -i {{ name }}
+{% endfor %}
+    tcp-request content accept if known-name
+{% if not target %}
+    tcp-request content reject
+{% endif %}
+{% for name, _ in sni_targets %}
+    use_backend sni-{{ name }} if { req.ssl_sni -i {{ name }} }
+{% endfor %}
+{% endif %}
+{% if target %}
     server target {{ target }}
+{% endif %}
+{% for name, address in sni_targets %}
+
+backend sni-{{ name }}
+    server target {{ address }}
+{% endfor %}

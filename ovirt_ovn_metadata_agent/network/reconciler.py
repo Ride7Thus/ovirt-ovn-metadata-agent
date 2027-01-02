@@ -98,9 +98,9 @@ class Reconciler(object):
         self.vm_gc = None
 
     def _service_ports(self):
-        """Without a target the service proxy is off; what an earlier
+        """Without any target the service proxy is off; what an earlier
         configuration created is then removed as no longer needed."""
-        if self.cfg.service_proxy.target is None:
+        if not self.cfg.service_proxy_enabled:
             return {}
         return self.sb.service_ports()
 

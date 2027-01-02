@@ -393,6 +393,13 @@ def test_service_proxy_is_off_without_target(env):
     assert env.service.started == []
 
 
+def test_service_proxy_with_sni_targets_only(env):
+    env.cfg.service_proxy.sni_targets = (('a.test', ('192.0.2.10', 9445)),)
+    env.sb.add_service(NETWORK_ID)
+    env.rec.sync_once()
+    assert env.service.started == [NETWORK_ID]
+
+
 def test_service_proxy_without_metadata(svc):
     svc.sb.add_service(NETWORK_ID)
     svc.rec.sync_once()
