@@ -1,8 +1,9 @@
 """haproxy processes of the service proxies.
 
 One haproxy per network with a service proxy port passes TCP connections to
-<port IP>:<TCP port of the port> on to [SERVICE_PROXY] target. The target
-comes from the host's configuration only: whoever can write to OVN must not
+<port IP>:<TCP port of the port> on to [SERVICE_PROXY] target, or to the one
+of sni-targets that the client names in its TLS ClientHello. The targets
+come from the host's configuration only: whoever can write to OVN must not
 be able to point the proxy at another address of the management network.
 
 haproxy runs in the host's network namespace, to reach the target, and
@@ -39,6 +40,15 @@ def format_target(target):
     return '%s:%d' % (ip, port)
 
 
+def describe_targets(settings):
+    """The targets in the settings of a haproxy, for people."""
+    target = settings.get('target')
+    names = sorted((settings.get('sni-targets') or {}).items())
+    return ', '.join(
+        ([target] if target else []) + ['%s@%s' % item for item in names]
+    )
+
+
 def parse_version(text):
     """(major, minor) from the output of haproxy -v, (0, 0) if it is not
     there."""
@@ -54,9 +64,9 @@ class ServiceProxyManager(manager.Processes):
         key added here restarts the service proxies, and breaks their
         connections, when the agent is upgraded."""
         scfg = self.cfg.service_proxy
-        return {
+        settings = {
             'tcp-port': port.tcp_port,
-            'target': format_target(scfg.target),
+            'target': scfg.target and format_target(scfg.target),
             'max-connections': scfg.max_connections,
             'max-connections-per-source': scfg.max_connections_per_source,
             'keepalive': [
@@ -65,6 +75,13 @@ class ServiceProxyManager(manager.Processes):
                 scfg.keepalive_count,
             ],
         }
+        # Only when set: agents before this option did not write the key.
+        if scfg.sni_targets:
+            settings['sni-targets'] = {
+                name: format_target(target)
+                for name, target in scfg.sni_targets
+            }
+        return settings
 
     def settings(self, network_id):
         """The settings the haproxy of the network was started with; {} if
@@ -80,14 +97,16 @@ class ServiceProxyManager(manager.Processes):
 
     def render(self, port, tune_keepalive):
         scfg = self.cfg.service_proxy
+        settings = self._settings(port)
         return manager.render_template(
             manager.load_template(c.SERVICE_PROXY_TEMPLATE),
-            settings=json.dumps(self._settings(port), sort_keys=True),
+            settings=json.dumps(settings, sort_keys=True),
             network_id=port.network_id,
             netns=netns.SERVICE.ns_name(port.network_id),
             tcp_port=port.tcp_port,
             listen_fd='${%s}' % c.SERVICE_FD_ENV,
-            target=format_target(scfg.target),
+            target=settings['target'],
+            sni_targets=sorted(settings.get('sni-targets', {}).items()),
             max_connections=scfg.max_connections,
             max_per_source=scfg.max_connections_per_source,
             tune_keepalive=tune_keepalive,
@@ -132,7 +151,7 @@ class ServiceProxyManager(manager.Processes):
                 'Starting service proxy of network %s: port %d to %s',
                 network_id,
                 port.tcp_port,
-                format_target(scfg.target),
+                describe_targets(self._settings(port)),
             )
             utils.run([binary, '-f', conf], **inherit)
         finally:

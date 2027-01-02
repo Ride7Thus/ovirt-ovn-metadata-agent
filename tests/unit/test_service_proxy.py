@@ -150,6 +150,60 @@ def test_new_template_does_not_restart(manager):
     assert manager.is_current(port)
 
 
+def test_settings_of_0_2_0_are_current(manager):
+    # Without sni-targets the line is what agent 0.2.0 wrote.
+    port = service_port(NETWORK_ID)
+    start(manager, port)
+    assert manager.read_config(NETWORK_ID).splitlines()[0] == (
+        '# settings: {"keepalive": [30, 10, 3], "max-connections": 1024, '
+        '"max-connections-per-source": 64, "target": "192.0.2.10:9443", '
+        '"tcp-port": 9443}'
+    )
+
+
+SNI_TARGETS = (
+    ('a.test', ('192.0.2.10', 9445)),
+    ('b.test', ('2001:db8::1', 9446)),
+)
+
+
+def test_sni_targets(manager, cfg):
+    port = service_port(NETWORK_ID)
+    start(manager, port)
+    assert not [line for line in config_lines(manager) if 'content' in line]
+    cfg.service_proxy.sni_targets = SNI_TARGETS
+    assert not manager.is_current(port)
+    start(manager, port)
+    assert manager.is_current(port)
+    lines = config_lines(manager)
+    proxy = lines[lines.index('listen service') :]
+    assert [line for line in proxy if line and line[0] != '#'][5:] == [
+        'tcp-request inspect-delay 5s',
+        'acl known-name req.ssl_sni -i a.test',
+        'acl known-name req.ssl_sni -i b.test',
+        'tcp-request content accept if known-name',
+        'use_backend sni-a.test if { req.ssl_sni -i a.test }',
+        'use_backend sni-b.test if { req.ssl_sni -i b.test }',
+        'server target 192.0.2.10:9443',
+        'backend sni-a.test',
+        'server target 192.0.2.10:9445',
+        'backend sni-b.test',
+        'server target [2001:db8::1]:9446',
+    ]
+
+
+def test_sni_targets_without_target(manager, cfg):
+    cfg.service_proxy.target = None
+    cfg.service_proxy.sni_targets = SNI_TARGETS[:1]
+    start(manager, service_port(NETWORK_ID))
+    lines = config_lines(manager)
+    accept = lines.index('tcp-request content accept if known-name')
+    assert lines[accept + 1] == 'tcp-request content reject'
+    assert [line for line in lines if line.startswith('server')] == [
+        'server target 192.0.2.10:9445'
+    ]
+
+
 def test_running_networks_are_apart_from_metadata(manager, cfg):
     metadata = main.haproxy_mod.HaproxyManager(cfg, None)
     with open(manager.pid_path(NETWORK_ID), 'w') as f:
@@ -191,6 +245,21 @@ def test_status_target(cfg, nl, manager, capsys):
     row = [line for line in out.splitlines() if NETWORK_ID in line]
     assert len(row) == 1
     assert 'port 8443 to 192.0.2.10:9443' in row[0]
+
+
+def test_status_sni_targets(cfg, nl, manager, capsys):
+    cfg.service_proxy.target = None
+    with socket.socket() as server:
+        server.bind(('127.0.0.1', 0))
+        cfg.service_proxy.sni_targets = (('a.test', server.getsockname()),)
+        address = '127.0.0.1:%d' % server.getsockname()[1]
+        start(manager, service_port(NETWORK_ID))
+        out = status(cfg, nl, capsys, [NETWORK_ID])
+        assert 'SNI a.test %s NOT reachable (' % address in out
+        server.listen(1)
+        out = status(cfg, nl, capsys, [NETWORK_ID])
+    assert 'service proxy: SNI a.test %s reachable\n' % address in out
+    assert 'port 9443 to a.test@%s\n' % address in out
 
 
 def test_status_says_nothing_without_service_proxy(cfg, capsys):

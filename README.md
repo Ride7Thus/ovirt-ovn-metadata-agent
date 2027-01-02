@@ -22,8 +22,9 @@ with their defaults. Options are read when the agent starts; after a configurati
 - **Data.** The VM's data comes from the engine REST API (read-only service account). What the
   REST API does not expose (the root password, Run Once parameters) comes from the VM's
   payload ISO, which the vdsm hook hands over to the agent.
-- **The service proxy** (off by default) passes TCP connections from the VMs of a network to one
-  address of the management network: [Service proxy](#service-proxy).
+- **The service proxy** (off by default) passes TCP connections from the VMs of a network to
+  addresses of the management network that the host's administrator chose:
+  [Service proxy](#service-proxy).
 - **The vdsm hook** (`before_vm_start`) asks the agent whether the VM has a NIC in a network
   with the metadata service. If so, it marks the VM as `OpenStack Compute` in its SMBIOS data,
   so that cloud-init picks the OpenStack datasource, and removes the payload ISO from the VM
@@ -443,9 +444,24 @@ For each network with the port that has VMs on this host, the agent creates a na
 `ovnsvc-<network id>` with the port's address and starts a haproxy that passes the connections on
 unchanged (TLS is between the VM and the target).
 
-- **The target comes from the host's configuration only**, never from OVN, and is an IP address:
-  haproxy would resolve a name once, at its start. VMs reach that address and port and nothing
-  else of the management network. Every VM of the network can connect, so the target must
+Several TLS services can share the address. `sni-targets` sends the connections that name a service
+in their ClientHello (SNI) to that service:
+
+```ini
+[SERVICE_PROXY]
+target=192.0.2.10:9443
+sni-targets=service.example.internal@192.0.2.10:9445
+```
+
+Items are separated by commas; names are compared as a whole, without regard to case. All other
+connections, TLS or not, go to `target`, and are closed if it is not set: each of the two options
+works without the other. The name selects a service and protects nothing: any VM of the network can
+send it. With `sni-targets` a client that waits for the server to speak first is passed on to
+`target` after 5 seconds.
+
+- **The targets come from the host's configuration only**, never from OVN, and are IP addresses:
+  haproxy would resolve a name once, at its start. VMs reach those addresses and ports and nothing
+  else of the management network. Every VM of the network can connect, so a target must
   authenticate its clients. It sees the host's address as the client's.
 - **Long connections.** There is no idle timeout short of 24 days; dead peers are found by TCP
   keepalive in about a minute. On el8 (haproxy 1.8) that is so towards the VMs only; a target that
@@ -457,13 +473,14 @@ unchanged (TLS is between the VM and the target).
 - **Limits** keep one VM from taking the whole proxy: `max-connections-per-source` (64) per client
   address, `max-connections` (1024) per network.
 
-`ovirt-ovn-metadata-agent status` shows the target, whether this host can connect to it now, and the
-networks:
+`ovirt-ovn-metadata-agent status` shows every target, whether this host can connect to it now, and
+the networks:
 
 ```
 service proxy: target 192.0.2.10:9443 reachable
+service proxy: SNI service.example.internal 192.0.2.10:9445 reachable
 NETWORK                               NETNS  HAPROXY   ALIVE  NOTE
-6f1b3c2a-9d4e-4f5a-8b7c-1234567890ab  yes    12345     yes    port 9443 to 192.0.2.10:9443
+6f1b3c2a-9d4e-4f5a-8b7c-1234567890ab  yes    12345     yes    port 9443 to 192.0.2.10:9443, service.example.internal@192.0.2.10:9445
 ```
 
 ## Development

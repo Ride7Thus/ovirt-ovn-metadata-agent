@@ -55,8 +55,11 @@ kernel datapath does not need this.
 6. `kill -9` of haproxy → the agent restarts it.
 7. A metadata port added and removed beside it does not touch open connections.
 8. A new `ovirt_service_proxy_port` → the new port works, the old one is closed.
-9. `status` shows the target and the network; `cleanup` and the deletion of the network remove
-   everything.
+9. `sni-targets`, two TLS servers with their own certificates: each name leads to its server, also
+   with a ClientHello cut into pieces or larger than 8 KB; other names, no name and no TLS lead to
+   the target or, without a target, to a closed connection.
+10. `status` shows the targets and the network; `cleanup` and the deletion of the network remove
+    everything.
 
 The image installs the agent's dependencies with pip: pyroute2 0.9, pycdlib, ovirtsdk4. The
 netlink code with pyroute2 0.6 of el8 is tested separately, in a privileged container from
